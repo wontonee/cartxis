@@ -9,6 +9,7 @@ use Cartxis\System\Http\Controllers\Admin\PermissionController;
 use Cartxis\System\Http\Controllers\Admin\DataMigrationController;
 
 use Cartxis\System\Http\Controllers\Admin\ApiSyncController;
+use Cartxis\System\Http\Controllers\Admin\UpdatesController;
 use Cartxis\System\Http\Controllers\BackupController;
 
 Route::middleware(['web', 'auth:admin'])
@@ -22,6 +23,13 @@ Route::middleware(['web', 'auth:admin'])
             Route::post('/migrate', [DataMigrationController::class, 'migrate'])->name('migrate');
             Route::get('/status', [DataMigrationController::class, 'status'])->name('status');
             Route::post('/test-connection', [DataMigrationController::class, 'testConnection'])->name('test-connection');
+        });
+
+        // Core Updates
+        Route::prefix('updates')->name('updates.')->group(function () {
+            Route::get('/', [UpdatesController::class, 'index'])->name('index');
+            Route::post('/check', [UpdatesController::class, 'check'])->name('check');
+            Route::post('/apply', [UpdatesController::class, 'apply'])->name('apply');
         });
 
         // Backup Management Routes

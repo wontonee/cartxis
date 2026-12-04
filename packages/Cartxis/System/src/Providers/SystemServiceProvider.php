@@ -16,6 +16,10 @@ class SystemServiceProvider extends ServiceProvider
         // Merge migration configurations
         $this->mergeConfigFrom(__DIR__ . '/../Config/woocommerce-migration.php', 'woocommerce-migration');
         $this->mergeConfigFrom(__DIR__ . '/../Config/bagisto-migration.php', 'bagisto-migration');
+        $this->mergeConfigFrom(__DIR__ . '/../Config/updates.php', 'cartxis.updates');
+
+        $this->app->singleton(\Cartxis\Core\Services\RemoteUpdateClient::class);
+        $this->app->singleton(\Cartxis\System\Services\UpdateService::class);
     }
 
     /**
@@ -34,6 +38,8 @@ class SystemServiceProvider extends ServiceProvider
         
         // Register migration commands (always register so they can be called via Artisan::call from web)
         $this->commands([
+            \Cartxis\System\Console\Commands\UpdateCommand::class,
+
             // WooCommerce migration commands
             \Cartxis\System\Console\Commands\Migration\WooCommerce\MigrateAllCommand::class,
             \Cartxis\System\Console\Commands\Migration\WooCommerce\MigrateCategoriesCommand::class,

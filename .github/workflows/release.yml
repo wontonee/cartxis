@@ -4,12 +4,19 @@ on:
   push:
     tags:
       - 'v*'
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
   workflow_dispatch:
     inputs:
       version:
         description: 'Version label for artifact name (optional; defaults to composer.json version)'
         required: false
         type: string
+      create_release:
+        description: 'Create/update GitHub Release and attach zip (for workflow_dispatch)'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -57,13 +64,18 @@ jobs:
         run: |
           VERSION="${{ inputs.version }}"
           if [ -z "$VERSION" ]; then
-            VERSION="$(php -r 'echo json_decode(file_get_contents("composer.json"))->version;')"
+            if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+              VERSION="${GITHUB_REF_NAME#v}"
+            else
+              VERSION="$(php -r 'echo json_decode(file_get_contents("composer.json"))->version;')"
+            fi
           fi
           ZIP="dist/cartxis-${VERSION}-shared-hosting.zip"
           test -f "$ZIP"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$ZIP")" >> "$GITHUB_OUTPUT"
+          echo "tag=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -72,17 +84,45 @@ jobs:
           path: ${{ steps.meta.outputs.zip }}
           if-no-files-found: error
 
-      - name: Create / update GitHub Release and attach zip
+      - name: Create / update GitHub Release and attach zip (tag push)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
           files: ${{ steps.meta.outputs.zip }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           body: |
             ## Shared Hosting package
 
             Download **`${{ steps.meta.outputs.name }}`** for hosts without Node.js (includes `public/build` and `vendor`).
 
-            Document root must point to `public/`. See [docs/SHARED_HOSTING.md](https://github.com/cartxis/cartxis/blob/main/docs/SHARED_HOSTING.md).
+            Document root must point to `public/`. See [docs/SHARED_HOSTING.md](https://github.com/wontonee/cartxis/blob/main/docs/SHARED_HOSTING.md).
+
+            ### In-app updates
+
+            Existing stores: **Admin → System → Updates** or `php artisan cartxis:update --apply`.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create / update GitHub Release and attach zip (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.create_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          files: ${{ steps.meta.outputs.zip }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## Shared Hosting package
+
+            Download **`${{ steps.meta.outputs.name }}`** for hosts without Node.js (includes `public/build` and `vendor`).
+
+            Document root must point to `public/`. See [docs/SHARED_HOSTING.md](https://github.com/wontonee/cartxis/blob/main/docs/SHARED_HOSTING.md).
+
+            ### In-app updates
+
+            Existing stores: **Admin → System → Updates** or `php artisan cartxis:update --apply`.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

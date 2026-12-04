@@ -2,6 +2,25 @@
 
 This document covers platform upgrades for existing Cartxis installations.
 
+## Merchants — one-click updates (recommended)
+
+Existing stores should **not** rely on `composer update` alone. Cartxis is the full application; dependency updates do not pull new Cartxis application code.
+
+**Preferred path:**
+
+1. Admin → **System → Updates** → Check for updates → Update now  
+   or: `php artisan cartxis:update --apply`
+2. Confirm `.env` / `storage/` / `extension/` were preserved (automatic)
+3. Smoke-test admin + storefront
+
+Full details: [UPDATES.md](./UPDATES.md).
+
+Shared hosting without SSH: use the Updates screen in admin (requires write access to the app root).
+
+## Developers — git / Composer path
+
+For contributors and self-hosted git installs: pull/checkout the release tag, then `composer install`, `npm run build` (if not using the shared-hosting zip), `php artisan migrate`, and `php artisan optimize:clear`. Do **not** run `cartxis:install` on an existing database.
+
 ## Laravel 13 (Cartxis 1.1+)
 
 **Released:** March 2026  

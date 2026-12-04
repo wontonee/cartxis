@@ -538,6 +538,16 @@ class AdminMenuSeeder extends Seeder
 
             // System Children (Maintenance tools)
             [
+                'key' => 'system-updates',
+                'title' => 'Updates',
+                'icon' => 'download',
+                'route' => 'admin.system.updates.index',
+                'parent_id' => $systemId,
+                'order' => 0,
+                'location' => 'admin',
+                'active' => true,
+            ],
+            [
                 'key' => 'system-cache',
                 'title' => 'Cache Management',
                 'icon' => 'clock',

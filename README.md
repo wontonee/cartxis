@@ -96,6 +96,7 @@ In the **Google Play Console → App content → Data safety**, paste this URL i
 - **Email Verification** — Built-in email verification workflow
 - **Fortify Integration** — Laravel Fortify for authentication
 - **Internationalization** — `vue-i18n` catalogs, Inertia locale share, API `Accept-Language` / `X-Locale`, and extension language packs
+- **One-click core updates** — Admin → System → Updates (cartxis.com API + GitHub Releases fallback); see [docs/UPDATES.md](docs/UPDATES.md)
 
 ---
 
@@ -561,6 +562,7 @@ Please follow PSR-12 for PHP, write tests for new features, and update documenta
 | [docs/THEME_DIRECTORY_API.md](docs/THEME_DIRECTORY_API.md) | Remote theme catalog API & env vars |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Full admin user manual |
 | [docs/I18N.md](docs/I18N.md) | Multi-language, RTL, and extension locale packs |
+| [docs/UPDATES.md](docs/UPDATES.md) | One-click core updates for existing stores |
 | [docs/QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md) | Developer commands & architecture |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Package map & data flows |
 | [docs/UPGRADE.md](docs/UPGRADE.md) | Version upgrades |
