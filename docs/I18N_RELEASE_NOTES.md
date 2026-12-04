@@ -1,3 +1,9 @@
+# 1.0.19 — Admin translation UI polish
+
+Improves the admin Translations panel (collapsible section, locale tabs, clearer empty states) used on product/category edit screens so multi-language content editing is easier in the admin UI.
+
+---
+
 # 1.0.18 — Locale catalog on upgrade (patch)
 
 Follow-up to 1.0.17: existing stores that only ran `php artisan migrate` now get ME / Europe / Africa locale rows via migration `2026_11_03_000001_seed_i18n_locale_catalog` (does not reset store default / active flags). `LocaleSeeder` is safe to re-run.
