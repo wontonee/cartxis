@@ -287,6 +287,12 @@ const toggleAppearance = () => {
 
 const appVersion = computed(() => page.props.appVersion as string | undefined)
 const versionLabel = computed(() => (appVersion.value ? `v${appVersion.value}` : 'v--'))
+const cartxisUpdate = computed(() => page.props.cartxisUpdate as {
+  available?: boolean
+  latest?: string | null
+  current?: string | null
+} | null | undefined)
+const updateAvailable = computed(() => Boolean(cartxisUpdate.value?.available))
 
 // Also watch URL changes as backup
 watch(() => page.url, () => {
@@ -670,6 +676,16 @@ onUnmounted(() => {
       </nav>
 
       <div class="border-t border-white/[0.06] text-slate-400" :class="sidebarCollapsed ? 'px-2 py-3' : 'px-4 py-3'">
+        <Link
+          v-if="updateAvailable"
+          :href="'/admin/system/updates'"
+          class="mb-2 flex items-center gap-2 rounded-md bg-blue-500/15 px-2 py-1.5 text-xs text-blue-200 hover:bg-blue-500/25"
+          :class="sidebarCollapsed ? 'justify-center' : ''"
+          title="Update available"
+        >
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-blue-400" />
+          <span v-if="!sidebarCollapsed">Update {{ cartxisUpdate?.latest }}</span>
+        </Link>
         <span v-if="!sidebarCollapsed" class="text-xs">{{ chrome('version') }} {{ appVersion || '--' }}</span>
         <span v-else class="text-[10px] font-semibold uppercase block text-center">{{ versionLabel }}</span>
       </div>

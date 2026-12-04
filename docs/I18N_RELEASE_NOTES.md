@@ -1,3 +1,9 @@
+# 1.0.20 — One-click core updates
+
+Existing stores can update from **Admin → System → Updates** (or `php artisan cartxis:update`) via cartxis.com API with GitHub Releases fallback. Shared-hosting zip overlay preserves `.env`, `storage/`, and `extension/`. See [UPDATES.md](./UPDATES.md).
+
+---
+
 # 1.0.19 — Admin translation UI polish
 
 Improves the admin Translations panel (collapsible section, locale tabs, clearer empty states) used on product/category edit screens so multi-language content editing is easier in the admin UI.

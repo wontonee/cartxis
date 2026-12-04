@@ -119,7 +119,34 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             'name' => config('app.name'),
-            'appVersion' => config('app.version'),
+            'appVersion' => function () {
+                try {
+                    return app(\Cartxis\System\Services\UpdateService::class)->currentVersion();
+                } catch (\Throwable) {
+                    return config('app.version');
+                }
+            },
+            'cartxisUpdate' => function () use ($request) {
+                if ((! $request->is('admin/*') && ! $request->is('admin')) || ! $request->user('admin')) {
+                    return null;
+                }
+
+                try {
+                    $status = app(\Cartxis\System\Services\UpdateService::class)->check();
+
+                    return [
+                        'available' => (bool) ($status['update_available'] ?? false),
+                        'latest' => $status['latest']['version'] ?? null,
+                        'current' => $status['current'] ?? null,
+                    ];
+                } catch (\Throwable) {
+                    return [
+                        'available' => false,
+                        'latest' => null,
+                        'current' => null,
+                    ];
+                }
+            },
             'csrf_token' => csrf_token(),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [

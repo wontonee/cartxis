@@ -70,7 +70,7 @@ Flags:
 - `--no-vendor` — omit `vendor/` (host must run Composer)
 - `--skip-npm` — reuse an existing `public/build` (CI uses this after a prior build)
 
-Tagged releases (`v*`) run [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds assets, packages the zip, and attaches it to the GitHub Release.
+Tagged releases (`1.0.x` or `v*`) run [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds assets, packages the zip, and attaches it to the GitHub Release. Existing stores can also install that zip via **Admin → System → Updates** ([UPDATES.md](./UPDATES.md)).
 
 ## Developer / source install (needs Node)
 
