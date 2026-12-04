@@ -160,22 +160,6 @@ const deleteCategory = () => {
 
 <template>
   <AdminLayout title="Edit Category">
-    <TranslationEditor
-      v-if="(availableLocales?.length || 0) > 1"
-      class="mb-6"
-      v-model="translationForm"
-      :locales="availableLocales || []"
-      :exclude-default="true"
-      :fields="[
-        { key: 'name', label: 'Name' },
-        { key: 'slug', label: 'Slug' },
-        { key: 'description', label: 'Description', type: 'textarea' },
-        { key: 'meta_title', label: 'Meta title' },
-        { key: 'meta_description', label: 'Meta description', type: 'textarea' },
-        { key: 'meta_keywords', label: 'Meta keywords' },
-      ]"
-    />
-
     <Head :title="`Edit ${category.name}`" />
 
     <div class="py-6">
@@ -481,6 +465,22 @@ const deleteCategory = () => {
                 </div>
               </div>
             </div>
+
+            <TranslationEditor
+              v-if="(availableLocales?.length || 0) > 1"
+              class="mx-6 mb-6"
+              v-model="translationForm"
+              :locales="availableLocales || []"
+              :exclude-default="true"
+              :fields="[
+                { key: 'name', label: 'Name' },
+                { key: 'slug', label: 'Slug' },
+                { key: 'description', label: 'Description', type: 'textarea' },
+                { key: 'meta_title', label: 'Meta title' },
+                { key: 'meta_description', label: 'Meta description', type: 'textarea' },
+                { key: 'meta_keywords', label: 'Meta keywords' },
+              ]"
+            />
 
             <!-- Form Actions -->
             <div class="bg-gray-50 px-6 py-4 flex items-center justify-end space-x-3 border-t border-gray-200">
