@@ -1,3 +1,11 @@
+# 1.0.21 — Cashfree payments included
+
+Cashfree Payments (UPI, cards, net banking, wallets, Pay Later) ships free with Cartxis as a bundled payment gateway. Enable it under **Admin → Settings → Payment Methods → Cashfree** and add your App ID and Secret Key (test or live mode). Refunds from the admin order page go to Cashfree.
+
+Upgrade (existing stores): **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Then run `php artisan migrate` if prompted.
+
+---
+
 # 1.0.20 — One-click core updates
 
 Existing stores can update from **Admin → System → Updates** (or `php artisan cartxis:update`) via cartxis.com API with GitHub Releases fallback. Shared-hosting zip overlay preserves `.env`, `storage/`, and `extension/`. See [UPDATES.md](./UPDATES.md).

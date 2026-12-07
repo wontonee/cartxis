@@ -15,9 +15,10 @@ const CF_TEST_SECRET = 'cfsk_ma_test_secret';
 const CF_SANDBOX = 'https://sandbox.cashfree.com/pg';
 
 beforeEach(function () {
-    // Extensions are booted before migrations in tests, so register explicitly.
-    // Boot seeds the payment method row and loads the Cashfree routes.
-    app()->register(CashfreeServiceProvider::class);
+    // The provider is bootstrapped before the test database exists, so its
+    // payment-method seed is skipped there. Boot it again now that migrations
+    // ran: this seeds the row and loads the Cashfree routes.
+    (new CashfreeServiceProvider(app()))->boot();
 
     // Routes added after the app booted need their name lookups rebuilt
     // (a normal boot does this itself).
@@ -90,6 +91,11 @@ function cfSuccessWebhook(Order $order, float $amount = 500.00): array
 // ---------------------------------------------------------------------------
 // Registration / configuration
 // ---------------------------------------------------------------------------
+
+test('cashfree provider is bundled in bootstrap/providers.php so it boots on every install', function () {
+    expect(require base_path('bootstrap/providers.php'))
+        ->toContain(CashfreeServiceProvider::class);
+});
 
 test('cashfree gateway is registered and seeded as an inactive-by-default method', function () {
     expect(app(PaymentGatewayManager::class)->get('cashfree'))
