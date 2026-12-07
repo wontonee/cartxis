@@ -34,7 +34,7 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer:v2
-          extensions: mbstring, xml, ctype, json, bcmath, tokenizer, openssl, pdo
+          extensions: mbstring, xml, ctype, json, bcmath, tokenizer, openssl, pdo, pdo_sqlite
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -45,6 +45,12 @@ jobs:
       - name: Install PHP dependencies
         # Wayfinder's Vite plugin runs `php artisan wayfinder:generate`, which needs vendor/autoload.php.
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Prepare environment for asset build
+        # Wayfinder boots the app; it needs a .env and an app key. .env is excluded from the zip.
+        run: |
+          cp .env.example .env
+          php artisan key:generate
 
       - name: Install Node dependencies
         run: npm ci
