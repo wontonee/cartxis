@@ -440,6 +440,63 @@ class ThemeService
         return [];
     }
 
+    /**
+     * Load the active theme's views and hooks. When the theme throws (missing class,
+     * syntax error, …) the failure is recorded and the default theme is used for this
+     * request instead; the active theme stored in the database is left unchanged.
+     */
+    public function bootActiveTheme(): ?Theme
+    {
+        $theme = $this->reconcileActiveTheme() ?? $this->active();
+
+        if (! $theme) {
+            return null;
+        }
+
+        config(['theme.active' => $theme->slug]);
+
+        try {
+            $this->loadAssets($theme);
+
+            return $theme;
+        } catch (\Throwable $e) {
+            $fallback = $this->fallbackFor($theme);
+
+            app(BootErrorRegistry::class)->record('theme', $theme->slug, $e, [
+                'fallback' => $fallback?->slug,
+            ]);
+
+            if (! $fallback) {
+                return null;
+            }
+        }
+
+        config(['theme.active' => $fallback->slug]);
+        app('cartxis.theme.resolver')->setActiveTheme($fallback->slug);
+
+        try {
+            $this->loadAssets($fallback);
+        } catch (\Throwable $e) {
+            app(BootErrorRegistry::class)->record('theme', $fallback->slug, $e);
+        }
+
+        return $fallback;
+    }
+
+    protected function fallbackFor(Theme $failed): ?Theme
+    {
+        $fallback = Theme::query()
+            ->where('slug', '!=', $failed->slug)
+            ->where(function ($query) {
+                $query->where('is_default', true)
+                    ->orWhere('slug', (string) config('theme.default', 'cartxis-default'));
+            })
+            ->orderByDesc('is_default')
+            ->first();
+
+        return $fallback !== null && $fallback->exists() ? $fallback : null;
+    }
+
     public function loadAssets(?Theme $theme = null): void
     {
         $theme = $theme ?? $this->active();

@@ -1,7 +1,7 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "cartxis/cartxis",
-    "version": "1.0.21",
+    "version": "1.0.22",
     "type": "project",
     "description": "Open source eCommerce for Laravel, Inertia.js and Vue 3.",
     "keywords": [
@@ -67,7 +67,7 @@
             "Cartxis\\Settings\\": "packages/Cartxis/Settings/src/",
             "Cartxis\\Settings\\Database\\Seeders\\": "packages/Cartxis/Settings/src/Database/Seeders/",
             "Cartxis\\Stripe\\": "packages/Cartxis/Stripe/src/",
-            "Cartxis\\Razorpay\\": "packages/Cartxis/Razorpay/src/",
+            "Cartxis\\Razorpay\\": "packages/Cartxis/RazorPay/src/",
             "Cartxis\\PayPal\\": "packages/Cartxis/PayPal/src/",
             "Cartxis\\PayUMoney\\": "packages/Cartxis/PayUMoney/src/",
             "Cartxis\\PhonePe\\": "packages/Cartxis/PhonePe/src/",

@@ -58,6 +58,7 @@ Until the API is live, GitHub Releases fallback keeps OSS updates working.
 
 - Never overwrites `.env`, `storage/`, or commercial `extension/` clones
 - Blocks apply when PHP is below `min_php` or the root is not writable
+- Blocks apply on customised stores (since 1.0.22): an active extension not shipped with core, a custom theme (active, or installed with Vue pages), PSR-4 entries or providers outside core in `composer.json` / `bootstrap/providers.php`, or extra folders under `packages/Cartxis`. The Updates page and `cartxis:update --check` list each reason with a fix. Such stores should update manually; `cartxis:update --apply --force-unsafe` overrides the block only after typing `overwrite my customizations`
 - Logs to `storage/logs/cartxis-update.log`
 
 ## Developers (git)
