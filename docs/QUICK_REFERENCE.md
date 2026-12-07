@@ -374,6 +374,7 @@ Each follows the same structure and extension pattern:
 | PayPal | `Cartxis\PayPal` |
 | PayUMoney | `Cartxis\PayUMoney` |
 | PhonePe | `Cartxis\PhonePe` |
+| Cashfree | `Cartxis\Cashfree` |
 
 Each contains: `extension.json`, Config/, Http/Controllers/, Providers/, Routes/ (admin.php + web.php), Services/ (gateway implementation).
 

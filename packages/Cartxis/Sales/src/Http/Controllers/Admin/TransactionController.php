@@ -293,6 +293,7 @@ class TransactionController extends Controller
             ['value' => 'stripe', 'label' => 'Stripe'],
             ['value' => 'paypal', 'label' => 'PayPal'],
             ['value' => 'razorpay', 'label' => 'Razorpay'],
+            ['value' => 'cashfree', 'label' => 'Cashfree'],
             ['value' => 'cod', 'label' => 'Cash on Delivery'],
             ['value' => 'bank_transfer', 'label' => 'Bank Transfer'],
         ];

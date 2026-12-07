@@ -71,6 +71,7 @@
             "Cartxis\\PayPal\\": "packages/Cartxis/PayPal/src/",
             "Cartxis\\PayUMoney\\": "packages/Cartxis/PayUMoney/src/",
             "Cartxis\\PhonePe\\": "packages/Cartxis/PhonePe/src/",
+            "Cartxis\\Cashfree\\": "packages/Cartxis/Cashfree/src/",
             "Cartxis\\Sales\\": "packages/Cartxis/Sales/src/",
             "Cartxis\\Customer\\": "packages/Cartxis/Customer/src/",
             "Cartxis\\CMS\\": "packages/Cartxis/CMS/src/",

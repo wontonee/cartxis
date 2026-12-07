@@ -100,6 +100,7 @@ const paymentMethodLabels: Record<string, string> = {
   phonepe: 'PhonePe',
   paypal: 'PayPal',
   payumoney: 'PayUMoney',
+  cashfree: 'Cashfree',
 };
 const paymentMethodLabel = (code: string) =>
   paymentMethodLabels[code] ?? code;

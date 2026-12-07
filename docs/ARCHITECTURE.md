@@ -35,7 +35,7 @@ Cartxis is a **modular Laravel 12 eCommerce monolith** with a **Vue 3 + TypeScri
 | DB | MySQL 8.0+ |
 | PDF | mPDF |
 | Images | Intervention Image 3 |
-| Payments | Stripe, Razorpay, PayPal, PhonePe (bundled SDK), PayUMoney |
+| Payments | Stripe, Razorpay, PayPal, PhonePe (bundled SDK), PayUMoney, Cashfree |
 | Backup | spatie/laravel-backup |
 | Tests | Pest 4 (PHP), Playwright (e2e in `tests/e2e/`) |
 
@@ -76,7 +76,7 @@ Each package owns migrations, routes (via its `*ServiceProvider`), models, and a
 | **Reports** | Sales, customer, product reports |
 | **System** | Maintenance, backup, cache, migrations (WooCommerce/Bagisto), API sync, Shiprocket |
 | **API** | `/api/v1/*` for mobile (Sanctum) |
-| **Stripe / Razorpay / PayPal / PhonePe / PayUMoney** | Gateway-specific routes + config UI |
+| **Stripe / Razorpay / PayPal / PhonePe / PayUMoney / Cashfree** | Gateway-specific routes + config UI |
 
 Payment gateways register with `PaymentGatewayManager` in Core; credentials live in DB via admin, not `.env`.
 

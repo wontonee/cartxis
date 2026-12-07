@@ -1,0 +1,11 @@
+{
+    "code": "cartxis-cashfree",
+    "name": "Cashfree Payment Gateway",
+    "description": "Accept payments in India using Cashfree Payments - UPI, cards, net banking, wallets, and Pay Later.",
+    "version": "1.0.0",
+    "author": "Cartxis Team",
+    "icon": "credit-card",
+    "provider": "Cartxis\\Cashfree\\Providers\\CashfreeServiceProvider",
+    "type": "extension",
+    "category": "payment-gateway"
+}
