@@ -19,6 +19,7 @@ use Cartxis\Core\Console\Commands\ThemeDiscoverCommand;
 use Cartxis\Core\Console\Commands\ThemeImportDataCommand;
 use Cartxis\Core\Console\Commands\ThemeListCommand;
 use Cartxis\Core\Http\Middleware\SetAdminSessionCookie;
+use Cartxis\Core\Services\BootErrorRegistry;
 use Cartxis\Core\Services\ExtensionService;
 use Cartxis\Core\Services\HookService;
 use Cartxis\Core\Services\MenuService;
@@ -35,6 +36,8 @@ use Cartxis\Core\Services\ThemeViewResolver;
 use Cartxis\Core\Services\LocaleService;
 use Cartxis\UIEditor\Services\LayoutService;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 class CoreServiceProvider extends ServiceProvider
@@ -48,6 +51,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton('cartxis.hook', function ($app) {
             return new HookService;
         });
+
+        $this->app->singleton(BootErrorRegistry::class);
 
         // Register MenuService as singleton
         $this->app->singleton('cartxis.menu', function ($app) {
@@ -217,15 +222,30 @@ class CoreServiceProvider extends ServiceProvider
             // Auto-discover storefront templates from templates/storefront/ into the DB
             $themeService->discover();
 
-            // Load asset paths and hooks for the currently active theme
-            $activeTheme = $themeService->reconcileActiveTheme() ?? $themeService->active();
+            // Load views and hooks for the active theme (falls back to the default theme on failure)
+            $themeService->bootActiveTheme();
+        } catch (\Throwable $e) {
+            $this->reportBootFailure('themes', $e);
+        }
+    }
 
-            if ($activeTheme) {
-                config(['theme.active' => $activeTheme->slug]);
-                $themeService->loadAssets($activeTheme);
-            }
-        } catch (\Exception $e) {
-            // Silently fail during install/migration when tables don't exist yet
+    /**
+     * Database errors are expected during install/migration when tables don't exist yet.
+     */
+    protected function reportBootFailure(string $stage, \Throwable $e): void
+    {
+        if ($e instanceof QueryException || $e instanceof \PDOException) {
+            return;
+        }
+
+        try {
+            Log::warning("Cartxis {$stage} boot skipped: ".$e->getMessage(), [
+                'exception' => $e::class,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+        } catch (\Throwable) {
+            // Logging must never take the request down.
         }
     }
 
@@ -287,49 +307,9 @@ class CoreServiceProvider extends ServiceProvider
     protected function bootExtensions(): void
     {
         try {
-            $extensionService = $this->app->make('cartxis.extension');
-            $activeExtensions = $extensionService->getActive();
-
-            foreach ($activeExtensions as $extension) {
-                // Load extension service provider if exists
-                $discovered = $extensionService->discover()->firstWhere('manifest.code', $extension->code);
-
-                if ($discovered && isset($discovered['manifest']['provider'])) {
-                    $providerClass = $discovered['manifest']['provider'];
-
-                    // Prefer autoloaded providers (bundled / composer packages)
-                    if (class_exists($providerClass)) {
-                        $this->app->register($providerClass);
-
-                        continue;
-                    }
-
-                    // Support explicit provider file path
-                    $providerFile = $discovered['manifest']['provider_file'] ?? null;
-                    if ($providerFile) {
-                        $providerPath = rtrim($discovered['path'], '/\\').'/'.ltrim($providerFile, '/\\');
-                        if (file_exists($providerPath)) {
-                            require_once $providerPath;
-                            if (class_exists($providerClass)) {
-                                $this->app->register($providerClass);
-                            }
-                        }
-
-                        continue;
-                    }
-
-                    // Legacy fallback
-                    $providerPath = $discovered['path'].'/src/'.str_replace('\\', '/', $providerClass).'.php';
-                    if (file_exists($providerPath)) {
-                        require_once $providerPath;
-                        if (class_exists($providerClass)) {
-                            $this->app->register($providerClass);
-                        }
-                    }
-                }
-            }
-        } catch (\Exception $e) {
-            // Silently fail during installation when tables don't exist yet
+            $this->app->make('cartxis.extension')->bootActive();
+        } catch (\Throwable $e) {
+            $this->reportBootFailure('extensions', $e);
         }
     }
 }

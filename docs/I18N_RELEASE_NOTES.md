@@ -1,3 +1,13 @@
+# 1.0.22 — Boot crash guard and safe one-click updates (hotfix)
+
+> **Important for customised stores:** if your store has custom code (a custom theme or extension, extra PSR-4 or providers in `composer.json` or `bootstrap/providers.php`, or edits to core files), do not use one-click update for this release. Update manually and keep your custom code in a theme or extension.
+
+- **Crash guard:** a theme or extension that throws while booting (missing class, syntax error) no longer takes the site down. A broken theme falls back to `cartxis-default` for that request, a broken extension is skipped, and admins see a dismissible red banner naming what failed.
+- **One-click update block:** **Admin → System → Updates** and `php artisan cartxis:update --apply` now refuse to update stores with custom extensions, a custom theme, extra PSR-4 entries or providers, or custom folders under `packages/Cartxis`. The Updates page lists each reason and how to fix it. `--force-unsafe` overrides the block only after typing `overwrite my customizations`.
+- Inertia SSR is now off by default (`INERTIA_SSR_ENABLED=false`), and the RazorPay PSR-4 path matches the folder casing on case-sensitive file systems.
+
+---
+
 # 1.0.21 — Cashfree payments included
 
 Cashfree Payments (UPI, cards, net banking, wallets, Pay Later) ships free with Cartxis as a bundled payment gateway. Enable it under **Admin → Settings → Payment Methods → Cashfree** and add your App ID and Secret Key (test or live mode). Refunds from the admin order page go to Cashfree.

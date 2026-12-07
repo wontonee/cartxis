@@ -301,6 +301,47 @@ class ExtensionService
     }
 
     /**
+     * Register service providers of all active extensions. A failing extension is
+     * recorded and skipped so the rest of the site keeps booting.
+     */
+    public function bootActive(): void
+    {
+        $active = $this->getActive();
+
+        if ($active->isEmpty()) {
+            return;
+        }
+
+        $discovered = $this->discover();
+
+        foreach ($active as $extension) {
+            try {
+                $this->registerProvider($discovered->firstWhere('manifest.code', $extension->code));
+            } catch (\Throwable $e) {
+                app(BootErrorRegistry::class)->record('extension', $extension->code, $e);
+            }
+        }
+    }
+
+    /**
+     * @param  array{path: string, manifest: array<string, mixed>}|null  $discovered
+     */
+    protected function registerProvider(?array $discovered): void
+    {
+        if (! $discovered || ! isset($discovered['manifest']['provider'])) {
+            return;
+        }
+
+        $providerClass = $discovered['manifest']['provider'];
+
+        $this->requireProviderIfNeeded($discovered);
+
+        if (class_exists($providerClass)) {
+            app()->register($providerClass);
+        }
+    }
+
+    /**
      * Update extension configuration.
      */
     public function updateConfig(string $code, array $config): Extension

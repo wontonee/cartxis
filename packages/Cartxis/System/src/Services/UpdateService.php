@@ -12,9 +12,12 @@ use ZipArchive;
 
 class UpdateService
 {
+    public const COMPATIBILITY_BLOCKED_MESSAGE = 'One-click update is blocked: this store has custom code (a custom extension or theme, or code added to core files) that the update would overwrite or break. Update manually, or fix the items listed below first.';
+
     public function __construct(
         protected RemoteUpdateClient $client,
         protected BackupService $backups,
+        protected UpdateCompatibilityChecker $compatibility,
     ) {}
 
     public function currentVersion(): string
@@ -40,10 +43,11 @@ class UpdateService
      *     latest: array<string, mixed>|null,
      *     update_available: bool,
      *     blocked_reason: string|null,
-     *     preflight: array<string, mixed>
+     *     preflight: array<string, mixed>,
+     *     compatibility: array{safe: bool, blocked: bool, issues: list<array{code: string, message: string, items: list<string>, fix: string}>}
      * }
      */
-    public function check(bool $bustCache = false): array
+    public function check(bool $bustCache = false, bool $ignoreCompatibility = false): array
     {
         if ($bustCache) {
             $this->client->clearCache();
@@ -52,6 +56,7 @@ class UpdateService
         $current = $this->currentVersion();
         $latest = $this->client->fetchLatest($current);
         $preflight = $this->preflight();
+        $issues = $this->compatibility->issues();
 
         $updateAvailable = false;
         $blockedReason = null;
@@ -70,12 +75,21 @@ class UpdateService
             $blockedReason = $preflight['message'] ?? 'Preflight checks failed.';
         }
 
+        if ($updateAvailable && $blockedReason === null && $issues !== [] && ! $ignoreCompatibility) {
+            $blockedReason = self::COMPATIBILITY_BLOCKED_MESSAGE;
+        }
+
         return [
             'current' => $current,
             'latest' => $latest,
             'update_available' => $updateAvailable,
             'blocked_reason' => $blockedReason,
             'preflight' => $preflight,
+            'compatibility' => [
+                'safe' => $issues === [],
+                'blocked' => $issues !== [],
+                'issues' => $issues,
+            ],
         ];
     }
 
@@ -132,11 +146,13 @@ class UpdateService
     /**
      * Apply the latest available update (or a specific download URL from check).
      *
+     * $ignoreCompatibility is reserved for `cartxis:update --force-unsafe`; the admin UI never passes it.
+     *
      * @return array{success: bool, message: string, version: string|null, dry_run: bool}
      */
-    public function apply(bool $dryRun = false, bool $skipBackup = false): array
+    public function apply(bool $dryRun = false, bool $skipBackup = false, bool $ignoreCompatibility = false): array
     {
-        $status = $this->check(true);
+        $status = $this->check(true, $ignoreCompatibility);
 
         if (! $status['update_available']) {
             return [
@@ -160,6 +176,10 @@ class UpdateService
         $downloadUrl = (string) ($latest['download_url'] ?? '');
         $targetVersion = (string) ($latest['version'] ?? '');
         $sha256 = $latest['sha256'] ?? null;
+
+        if ($ignoreCompatibility && ! $status['compatibility']['safe']) {
+            $this->log('Compatibility checks overridden (--force-unsafe): '.implode(', ', array_column($status['compatibility']['issues'], 'code')));
+        }
 
         if ($dryRun) {
             $this->log('Dry-run OK — would download '.$downloadUrl.' and upgrade to '.$targetVersion);

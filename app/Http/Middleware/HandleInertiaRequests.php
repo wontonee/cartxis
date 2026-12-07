@@ -201,6 +201,13 @@ class HandleInertiaRequests extends Middleware
                     ];
                 }
             },
+            'adminBootErrors' => function () use ($request) {
+                if ((! $request->is('admin/*') && ! $request->is('admin')) || ! $request->user('admin')) {
+                    return [];
+                }
+
+                return app(\Cartxis\Core\Services\BootErrorRegistry::class)->all();
+            },
             'menu' => [
                 'admin' => $adminMenu,
                 'shop' => $shopMenu,

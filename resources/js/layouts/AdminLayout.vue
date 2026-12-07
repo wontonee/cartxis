@@ -50,6 +50,38 @@ let notificationPulseTimer: ReturnType<typeof setTimeout> | null = null
 const adminConfig = computed(() => page.props.adminConfig as any)
 const adminMaintenance = computed(() => (page.props as any)?.adminMaintenance as { enabled?: boolean; title?: string } | null)
 
+interface AdminBootError {
+  type: 'theme' | 'extension'
+  key: string
+  message: string
+  file: string
+  line: number
+  fallback?: string | null
+}
+
+const BOOT_ERRORS_DISMISSED_KEY = 'admin_boot_errors_dismissed'
+const adminBootErrors = computed(() => ((page.props as any)?.adminBootErrors ?? []) as AdminBootError[])
+const bootErrorsSignature = computed(() => adminBootErrors.value.map((error) => `${error.type}:${error.key}:${error.message}`).join('|'))
+const dismissedBootErrors = ref<string | null>(null)
+const showBootErrors = computed(() => adminBootErrors.value.length > 0 && dismissedBootErrors.value !== bootErrorsSignature.value)
+
+const dismissBootErrors = () => {
+  dismissedBootErrors.value = bootErrorsSignature.value
+  try {
+    sessionStorage.setItem(BOOT_ERRORS_DISMISSED_KEY, bootErrorsSignature.value)
+  } catch {
+    // sessionStorage unavailable (private mode); dismissal lasts until reload
+  }
+}
+
+onMounted(() => {
+  try {
+    dismissedBootErrors.value = sessionStorage.getItem(BOOT_ERRORS_DISMISSED_KEY)
+  } catch {
+    dismissedBootErrors.value = null
+  }
+})
+
 // Track which parent menus are open
 const openMenus = ref<Set<number>>(new Set())
 
@@ -918,6 +950,33 @@ onUnmounted(() => {
           class="px-4 sm:px-6 lg:px-8 py-2 bg-amber-50 border-t border-amber-200 text-amber-800 text-sm"
         >
           Frontend maintenance mode is active: {{ adminMaintenance?.title || "We'll be back soon!" }}
+        </div>
+        <div
+          v-if="showBootErrors"
+          class="px-4 sm:px-6 lg:px-8 py-2 bg-red-50 dark:bg-red-900/30 border-t border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-sm flex items-start gap-3"
+        >
+          <div class="flex-1 min-w-0 space-y-1">
+            <p v-for="error in adminBootErrors" :key="`${error.type}:${error.key}`" class="break-words">
+              <span class="font-semibold">
+                {{ error.type === 'theme' ? 'Theme' : 'Extension' }} "{{ error.key }}" failed to load
+              </span>
+              <template v-if="error.type === 'theme' && error.fallback">
+                — storefront is temporarily using "{{ error.fallback }}".
+              </template>
+              <template v-else-if="error.type === 'extension'">
+                — the extension was skipped.
+              </template>
+              {{ error.message }}
+              <span class="font-mono text-xs opacity-75">({{ error.file }}:{{ error.line }})</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 text-xs font-semibold uppercase tracking-wide hover:underline"
+            @click="dismissBootErrors"
+          >
+            Dismiss
+          </button>
         </div>
       </header>
 
