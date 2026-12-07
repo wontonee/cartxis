@@ -1,0 +1,14 @@
+{
+  "name": "cartxis/cashfree",
+  "description": "Cashfree Payments gateway integration for Cartxis",
+  "type": "library",
+  "license": "MIT",
+  "autoload": {
+    "psr-4": {
+      "Cartxis\\Cashfree\\": "src/"
+    }
+  },
+  "require": {
+    "php": "^8.3"
+  }
+}

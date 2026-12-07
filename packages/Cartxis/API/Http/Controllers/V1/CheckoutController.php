@@ -203,6 +203,14 @@ class CheckoutController extends Controller
                     }
                 }
 
+                // Cashfree: the app only needs the SDK environment (credentials stay server-side)
+                if ($method->code === 'cashfree') {
+                    $data['gateway_config'] = [
+                        'environment' => strtolower((string) $method->getConfigValue('mode', 'test')) === 'production' ? 'production' : 'sandbox',
+                        'currency' => $method->getConfigValue('currency', 'INR'),
+                    ];
+                }
+
                 return $data;
             });
 
@@ -253,6 +261,14 @@ class CheckoutController extends Controller
             'type' => $paymentMethod->type,
             'instructions' => $paymentMethod->instructions,
         ];
+
+        // Cashfree: the app only needs the SDK environment (credentials stay server-side)
+        if ($request->payment_method_code === 'cashfree') {
+            $response['gateway_config'] = [
+                'environment' => strtolower((string) $paymentMethod->getConfigValue('mode', 'test')) === 'production' ? 'production' : 'sandbox',
+                'currency' => $paymentMethod->getConfigValue('currency', 'INR'),
+            ];
+        }
 
         // Add gateway credentials for mobile app if it's an online payment method
         if (in_array($request->payment_method_code, ['razorpay', 'stripe', 'paypal', 'phonepe'])) {
@@ -776,6 +792,35 @@ class CheckoutController extends Controller
             }
         }
 
+        // Cashfree: create the Cashfree order so the Flutter SDK gets order id + payment session
+        if ($order->payment_method === 'cashfree') {
+            try {
+                $gateway = app(PaymentGatewayManager::class)->get('cashfree');
+                if (!$gateway) {
+                    throw new \Exception('Cashfree gateway not registered. Please contact support.');
+                }
+                if (!$gateway->isConfigured()) {
+                    throw new \Exception('Cashfree is not configured. Please add your App ID and Secret Key in the admin panel under Settings → Payment Methods → Cashfree.');
+                }
+                $cashfreeData = $gateway->processPayment($order);
+                $pd = $cashfreeData['payment_data'] ?? [];
+                $responseData['cashfree_order_id']           = $pd['cashfree_order_id'] ?? null;
+                $responseData['cashfree_payment_session_id'] = $pd['cashfree_payment_session_id'] ?? null;
+                $responseData['cashfree_environment']        = $pd['cashfree_environment'] ?? 'sandbox';
+            } catch (\Exception $e) {
+                \Log::error('Cashfree processPayment failed in placeOrder', [
+                    'order_id' => $order->id,
+                    'error'    => $e->getMessage(),
+                ]);
+                return ApiResponse::error(
+                    'Order placed but Cashfree payment could not be initiated: ' . $e->getMessage(),
+                    ['order_id' => $order->id, 'order_number' => $order->order_number],
+                    502,
+                    'CASHFREE_INIT_FAILED'
+                );
+            }
+        }
+
         return ApiResponse::success($responseData, 'Order placed successfully', 201);
     }
 
@@ -977,6 +1022,38 @@ class CheckoutController extends Controller
                 }
 
                 return ApiResponse::error('PayPal payment verification failed.', ['verified' => false], 422);
+            }
+
+            // ── Cashfree ──────────────────────────────────────────────────────────
+            if ($paymentMethod === 'cashfree') {
+                $gateway = app(PaymentGatewayManager::class)->get('cashfree');
+                if (!$gateway) {
+                    return ApiResponse::error('Cashfree gateway not available', null, 503);
+                }
+
+                // Server-side check against Cashfree; finalizes order/invoice/transaction idempotently.
+                // The confirmation email was already sent when the order was placed.
+                $result = $gateway->confirmPayment($order, false);
+
+                if ($result['status'] === 'paid') {
+                    $fresh = $order->fresh();
+
+                    return ApiResponse::success([
+                        'verified'       => true,
+                        'payment_status' => $fresh->payment_status,
+                        'order_status'   => $fresh->status,
+                        'order_id'       => $order->id,
+                        'order_number'   => $order->order_number,
+                    ], 'Payment verified successfully');
+                }
+
+                return ApiResponse::error(
+                    $result['status'] === 'pending'
+                        ? 'Payment is still being processed on Cashfree. Please check again shortly.'
+                        : 'Payment not completed on Cashfree. Please retry or contact support.',
+                    ['verified' => false, 'payment_status' => $order->payment_status, 'status' => $result['status']],
+                    402
+                );
             }
 
             // ── COD / Bank Transfer — mark as pending, return success ─────────────

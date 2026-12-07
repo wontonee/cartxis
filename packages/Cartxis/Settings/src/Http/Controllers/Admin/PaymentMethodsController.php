@@ -122,6 +122,7 @@ class PaymentMethodsController extends Controller
             'paypal' => 'PayPal',
             'payumoney' => 'PayUMoney',
             'phonepe' => 'PhonePe',
+            'cashfree' => 'Cashfree',
             default => 'Generic',
         };
     }

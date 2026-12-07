@@ -18,7 +18,7 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 - **Digital & Downloadable Products** — Sell ebooks, software, and files with secure post-purchase downloads in the customer account
 - **Quote / RFQ Products** — Quote-only catalog items with a storefront Request Quote form (no add-to-cart checkout)
 - **Shopping Cart** — Real-time cart with session persistence and guest checkout support
-- **Multi-Payment Gateway** — Stripe, Razorpay, PayPal, PhonePe, and PayUMoney support
+- **Multi-Payment Gateway** — Stripe, Razorpay, PayPal, PhonePe, PayUMoney, and Cashfree support
 - **Order Management** — Comprehensive order tracking and lifecycle management
 - **Customer Accounts** — Registration, authentication, profile, order history, and digital downloads
 - **Theme System** — Flexible theme architecture with easy customization
@@ -49,6 +49,7 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 | PayPal | ✅ Supported |
 | PhonePe | ✅ Supported |
 | PayUMoney | ✅ Supported |
+| Cashfree | ✅ Supported |
 
 ### 📱 Mobile App
 
@@ -269,7 +270,7 @@ Email (SMTP) settings are configured directly in the **Admin Panel** — no `.en
 All payment gateway credentials are configured directly in the **Admin Panel** — no `.env` changes required.
 
 1. Log in to **Admin → Settings → Payment Methods**
-2. Select the gateway you want to enable (Stripe, Razorpay, PayPal, PhonePe, or PayUMoney)
+2. Select the gateway you want to enable (Stripe, Razorpay, PayPal, PhonePe, PayUMoney, or Cashfree)
 3. Enter your API keys and credentials in the provided fields
 4. Toggle the gateway to **Active**
 
@@ -296,6 +297,7 @@ packages/Cartxis/
 ├── UIEditor/       # Visual drag-and-drop page builder
 ├── Customer/       # Customer profiles and authentication
 ├── Marketing/      # Promotions, coupons, and tools
+├── Cashfree/       # Cashfree payment integration
 ├── PayPal/         # PayPal payment integration
 ├── PayUMoney/      # PayUMoney payment integration
 ├── PhonePe/        # PhonePe payment integration (SDK bundled)
@@ -581,7 +583,7 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 - [x] Wishlist
 - [x] Reviews
 - [x] Newsletter
-- [x] Multi-payment gateway (Stripe, Razorpay, PayPal, PhonePe, PayUMoney)
+- [x] Multi-payment gateway (Stripe, Razorpay, PayPal, PhonePe, PayUMoney, Cashfree)
 - [x] CMS — pages, content blocks, and visual page builder (UI Editor with 32+ block types, global regions, saved blocks, live preview)
 - [x] Media management
 - [x] Email templates (customizable transactional emails)
