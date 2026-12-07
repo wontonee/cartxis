@@ -42,6 +42,10 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Install PHP dependencies
+        # Wayfinder's Vite plugin runs `php artisan wayfinder:generate`, which needs vendor/autoload.php.
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
       - name: Install Node dependencies
         run: npm ci
 
