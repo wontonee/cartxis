@@ -30,6 +30,10 @@ Route::middleware(['web', 'auth:admin'])
             Route::get('/', [UpdatesController::class, 'index'])->name('index');
             Route::post('/check', [UpdatesController::class, 'check'])->name('check');
             Route::post('/apply', [UpdatesController::class, 'apply'])->name('apply');
+            Route::post('/extensions/check', [UpdatesController::class, 'checkExtensions'])->name('extensions.check');
+            Route::post('/extensions/install', [UpdatesController::class, 'installExtension'])->name('extensions.install');
+            Route::post('/extensions/{code}/update', [UpdatesController::class, 'updateExtension'])->name('extensions.update');
+            Route::post('/extensions/{code}/license', [UpdatesController::class, 'saveLicense'])->name('extensions.license');
         });
 
         // Backup Management Routes

@@ -1,0 +1,70 @@
+{
+    "$comment": "Cartxis frontend SDK. Every entry is built by core as its own ESM entry chunk and exposed to extension/theme bundles through the import map in resources/views/partials/cartxis-importmap.blade.php. Keys under `modules` are imported as `@/<key>` (or `@cartxis/sdk/<key>`) from extension/theme sources. Removing or renaming a key is a breaking change for published bundles.",
+    "version": 1,
+    "runtime": {
+        "vue": "resources/js/sdk/runtime/vue.ts",
+        "@inertiajs/vue3": "resources/js/sdk/runtime/inertia.ts",
+        "pinia": "resources/js/sdk/runtime/pinia.ts",
+        "vue-i18n": "resources/js/sdk/runtime/vue-i18n.ts",
+        "axios": "resources/js/sdk/runtime/axios.ts"
+    },
+    "modules": {
+        "Stores/cartStore": "resources/js/Stores/cartStore.ts",
+
+        "composables/useAdminI18n": "resources/js/composables/useAdminI18n.ts",
+        "composables/useAppearance": "resources/js/composables/useAppearance.ts",
+        "composables/useCart": "resources/js/composables/useCart.ts",
+        "composables/useCategoriesGrid": "resources/js/composables/useCategoriesGrid.ts",
+        "composables/useCurrency": "resources/js/composables/useCurrency.ts",
+        "composables/useInitials": "resources/js/composables/useInitials.ts",
+        "composables/useProductsGrid": "resources/js/composables/useProductsGrid.ts",
+        "composables/useStorefrontMenu": "resources/js/composables/useStorefrontMenu.ts",
+        "composables/useThemeSettings": "resources/js/composables/useThemeSettings.ts",
+        "composables/useWishlist": "resources/js/composables/useWishlist.ts",
+
+        "lib/axios": "resources/js/lib/axios.ts",
+        "lib/utils": "resources/js/lib/utils.ts",
+        "plugins/i18n": "resources/js/plugins/i18n.ts",
+
+        "layouts/AdminLayout": "resources/js/layouts/AdminLayout.vue",
+        "layouts/AppLayout": "resources/js/layouts/AppLayout.vue",
+        "layouts/AuthLayout": "resources/js/layouts/AuthLayout.vue",
+
+        "components/Heading": "resources/js/components/Heading.vue",
+        "components/HeadingSmall": "resources/js/components/HeadingSmall.vue",
+        "components/InputError": "resources/js/components/InputError.vue",
+        "components/LanguageSwitcher": "resources/js/components/LanguageSwitcher.vue",
+        "components/TextLink": "resources/js/components/TextLink.vue",
+        "components/UIEditor/UIBlockRenderer": "resources/js/components/UIEditor/UIBlockRenderer.vue",
+
+        "components/ui/alert": "resources/js/components/ui/alert/index.ts",
+        "components/ui/avatar": "resources/js/components/ui/avatar/index.ts",
+        "components/ui/badge": "resources/js/components/ui/badge/index.ts",
+        "components/ui/breadcrumb": "resources/js/components/ui/breadcrumb/index.ts",
+        "components/ui/button": "resources/js/components/ui/button/index.ts",
+        "components/ui/card": "resources/js/components/ui/card/index.ts",
+        "components/ui/checkbox": "resources/js/components/ui/checkbox/index.ts",
+        "components/ui/collapsible": "resources/js/components/ui/collapsible/index.ts",
+        "components/ui/dialog": "resources/js/components/ui/dialog/index.ts",
+        "components/ui/dropdown-menu": "resources/js/components/ui/dropdown-menu/index.ts",
+        "components/ui/input": "resources/js/components/ui/input/index.ts",
+        "components/ui/label": "resources/js/components/ui/label/index.ts",
+        "components/ui/separator": "resources/js/components/ui/separator/index.ts",
+        "components/ui/sheet": "resources/js/components/ui/sheet/index.ts",
+        "components/ui/skeleton": "resources/js/components/ui/skeleton/index.ts",
+        "components/ui/switch": "resources/js/components/ui/switch/index.ts",
+        "components/ui/textarea": "resources/js/components/ui/textarea/index.ts",
+        "components/ui/tooltip": "resources/js/components/ui/tooltip/index.ts",
+
+        "templates/cartxis-default/layouts/ThemeLayout": "templates/storefront/general/cartxis-default/resources/views/layouts/ThemeLayout.vue",
+        "templates/cartxis-default/components/ProductCard": "templates/storefront/general/cartxis-default/resources/views/components/ProductCard.vue",
+        "templates/cartxis-default/components/ProductSkeleton": "templates/storefront/general/cartxis-default/resources/views/components/ProductSkeleton.vue",
+        "templates/cartxis-default/components/QuickViewModal": "templates/storefront/general/cartxis-default/resources/views/components/QuickViewModal.vue"
+    },
+    "bundled": [
+        "actions/",
+        "routes/",
+        "wayfinder/",
+        "types/"
+    ]
+}

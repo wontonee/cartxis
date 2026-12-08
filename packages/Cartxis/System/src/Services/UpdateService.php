@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace Cartxis\System\Services;
 
 use Cartxis\Core\Services\RemoteUpdateClient;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use ZipArchive;
 
 class UpdateService
 {
-    public const COMPATIBILITY_BLOCKED_MESSAGE = 'One-click update is blocked: this store has custom code (a custom extension or theme, or code added to core files) that the update would overwrite or break. Update manually, or fix the items listed below first.';
+    public const COMPATIBILITY_BLOCKED_MESSAGE = 'Core update is blocked: this site keeps code in core-owned files or has an extension/theme without its own prebuilt frontend. Fix the items listed below, then update.';
 
     public function __construct(
         protected RemoteUpdateClient $client,
         protected BackupService $backups,
         protected UpdateCompatibilityChecker $compatibility,
+        protected CoreUpdater $updater,
     ) {}
 
     public function currentVersion(): string
@@ -144,11 +144,12 @@ class UpdateService
     }
 
     /**
-     * Apply the latest available update (or a specific download URL from check).
+     * Apply the latest available update: replace the core paths from the release
+     * zip, run migrations and a health check, and revert the files on failure.
      *
      * $ignoreCompatibility is reserved for `cartxis:update --force-unsafe`; the admin UI never passes it.
      *
-     * @return array{success: bool, message: string, version: string|null, dry_run: bool}
+     * @return array{success: bool, message: string, version: string|null, dry_run: bool, changes?: array{replaced: list<string>, removed: list<string>, added_count: int, backup: string}}
      */
     public function apply(bool $dryRun = false, bool $skipBackup = false, bool $ignoreCompatibility = false): array
     {
@@ -182,77 +183,67 @@ class UpdateService
         }
 
         if ($dryRun) {
-            $this->log('Dry-run OK — would download '.$downloadUrl.' and upgrade to '.$targetVersion);
+            $this->log('Dry-run OK — would download '.$downloadUrl.' and replace the core files with '.$targetVersion);
 
             return [
                 'success' => true,
-                'message' => 'Dry-run passed. Would update from '.$status['current'].' to '.$targetVersion.' via '.($latest['source'] ?? 'unknown').'.',
+                'message' => 'Dry-run passed. Would update from '.$status['current'].' to '.$targetVersion.' via '.($latest['source'] ?? 'unknown').' by replacing only the core paths ('.implode(', ', $this->updater->corePaths()).').',
                 'version' => $targetVersion,
                 'dry_run' => true,
             ];
         }
 
         $zipPath = null;
-        $extractRoot = null;
-        $wentDown = false;
+        $extracted = null;
 
         try {
-            $this->log('Starting update to '.$targetVersion);
+            $this->log('Starting update from '.$status['current'].' to '.$targetVersion);
 
             if (! $skipBackup) {
-                $this->log('Creating backup…');
+                $this->log('Backing up the database…');
                 try {
-                    $this->backups->createBackup('only-files');
+                    $this->backups->createBackup('only-db');
                 } catch (\Throwable $e) {
                     $this->log('Backup warning: '.$e->getMessage());
                 }
             }
 
-            Artisan::call('down', ['--retry' => 60]);
-            $wentDown = true;
-
             $this->log('Downloading package…');
             $downloaded = $this->client->download($downloadUrl, is_string($sha256) ? $sha256 : null);
             $zipPath = $downloaded['path'];
 
-            $this->log('Extracting overlay…');
-            $extractRoot = $this->extractZip($zipPath);
-            $this->overlayFrom($extractRoot);
+            $this->log('Extracting package…');
+            $extracted = $this->extractRelease($zipPath);
 
-            $this->log('Running migrations…');
-            Artisan::call('migrate', ['--force' => true]);
+            $result = $this->updater
+                ->withLogger(fn (string $message) => $this->log($message))
+                ->update($extracted['root']);
 
-            $this->log('Clearing caches…');
-            Artisan::call('optimize:clear');
+            $changes = [
+                'replaced' => $this->siteFacing($result['replaced']),
+                'removed' => $this->siteFacing($result['removed']),
+                'added_count' => count($result['added']),
+                'backup' => $result['backup'],
+            ];
 
-            Artisan::call('up');
-            $wentDown = false;
-
+            $this->logChanges($changes, count($result['replaced']), count($result['removed']));
+            $this->rememberLastResult($status['current'], $targetVersion, $changes);
             $this->client->clearCache();
             $this->log('Update to '.$targetVersion.' completed.');
 
             return [
                 'success' => true,
-                'message' => 'Updated successfully to '.$targetVersion.'.',
+                'message' => 'Updated successfully to '.$targetVersion.'. '.count($result['replaced']).' core files were replaced and '.count($result['removed']).' removed; copies are saved in '.$result['backup'].'.',
                 'version' => $targetVersion,
                 'dry_run' => false,
+                'changes' => $changes,
             ];
         } catch (\Throwable $e) {
             $this->log('Update failed: '.$e->getMessage());
 
-            if ($wentDown) {
-                // Leave maintenance mode on so merchants can recover safely,
-                // but attempt up so the admin is not permanently locked out.
-                try {
-                    Artisan::call('up');
-                } catch (\Throwable) {
-                    // ignore
-                }
-            }
-
             return [
                 'success' => false,
-                'message' => 'Update failed: '.$e->getMessage().' Check storage/logs/cartxis-update.log and restore from Backup if needed.',
+                'message' => 'Update failed: '.$e->getMessage().' Details: storage/logs/cartxis-update.log.',
                 'version' => $targetVersion,
                 'dry_run' => false,
             ];
@@ -260,56 +251,62 @@ class UpdateService
             if ($zipPath && is_file($zipPath)) {
                 @unlink($zipPath);
             }
-            if ($extractRoot && is_dir($extractRoot)) {
-                File::deleteDirectory($extractRoot);
+            if ($extracted && is_dir($extracted['directory'])) {
+                File::deleteDirectory($extracted['directory']);
             }
         }
     }
 
     /**
-     * Whether a relative path from the zip should be skipped.
+     * Whether a relative path is site-owned (never written by a core update).
      */
     public function shouldPreserve(string $relativePath): bool
     {
-        $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
-        $preserve = config('cartxis.updates.preserve', ['.env', 'storage', 'extension']);
-
-        foreach ($preserve as $prefix) {
-            $prefix = trim((string) $prefix, '/');
-            if ($relativePath === $prefix || str_starts_with($relativePath, $prefix.'/')) {
-                return true;
-            }
-        }
-
-        // Never overlay VCS / local deps from the package.
-        foreach (['.git', 'node_modules'] as $skip) {
-            if ($relativePath === $skip || str_starts_with($relativePath, $skip.'/')) {
-                return true;
-            }
-        }
-
-        return false;
+        return ! $this->updater->isCorePath($relativePath);
     }
 
-    protected function extractZip(string $zipPath): string
+    /**
+     * Result of the last successful core update (shown on the Updates page).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lastResult(): ?array
+    {
+        $path = storage_path('app/updates/last-update.json');
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $decoded = json_decode((string) file_get_contents($path), true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * @return array{directory: string, root: string}
+     */
+    public function extractRelease(string $zipPath): array
     {
         $dest = storage_path('app/updates/extract-'.uniqid());
         File::ensureDirectoryExists($dest);
 
         $zip = new ZipArchive;
         if ($zip->open($zipPath) !== true) {
+            File::deleteDirectory($dest);
+
             throw new \RuntimeException('Unable to open update zip archive.');
         }
 
         $zip->extractTo($dest);
         $zip->close();
 
-        return $this->resolvePackageRoot($dest);
+        return ['directory' => $dest, 'root' => $this->resolvePackageRoot($dest)];
     }
 
     protected function resolvePackageRoot(string $extracted): string
     {
-        $entries = array_values(array_filter(scandir($extracted) ?: [], fn ($e) => $e !== '.' && $e !== '..'));
+        $entries = array_values(array_filter(scandir($extracted) ?: [], fn ($e) => $e !== '.' && $e !== '..' && $e !== '__MACOSX'));
 
         if (count($entries) === 1 && is_dir($extracted.DIRECTORY_SEPARATOR.$entries[0])) {
             return $extracted.DIRECTORY_SEPARATOR.$entries[0];
@@ -318,33 +315,48 @@ class UpdateService
         return $extracted;
     }
 
-    protected function overlayFrom(string $packageRoot): void
+    /**
+     * Files a merchant may have edited (vendor/ and the compiled bundle are left out of the list).
+     *
+     * @param  list<string>  $paths
+     * @return list<string>
+     */
+    protected function siteFacing(array $paths): array
     {
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($packageRoot, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::SELF_FIRST
-        );
+        return array_values(array_filter(
+            $paths,
+            fn (string $path) => ! str_starts_with($path, 'vendor/') && ! str_starts_with($path, 'public/build/'),
+        ));
+    }
 
-        /** @var \SplFileInfo $file */
-        foreach ($iterator as $file) {
-            $relative = ltrim(str_replace('\\', '/', substr($file->getPathname(), strlen($packageRoot))), '/');
-            if ($relative === '' || $this->shouldPreserve($relative)) {
-                continue;
-            }
+    /**
+     * @param  array{replaced: list<string>, removed: list<string>, added_count: int, backup: string}  $changes
+     */
+    protected function logChanges(array $changes, int $replacedTotal, int $removedTotal): void
+    {
+        $this->log($replacedTotal.' core files replaced, '.$removedTotal.' removed, '.$changes['added_count'].' added. Copies of every replaced or removed file: '.$changes['backup'].'/files');
 
-            $target = base_path($relative);
-
-            if ($file->isDir()) {
-                File::ensureDirectoryExists($target);
-
-                continue;
-            }
-
-            File::ensureDirectoryExists(dirname($target));
-            if (! @copy($file->getPathname(), $target)) {
-                throw new \RuntimeException('Failed to write '.$relative);
-            }
+        if ($changes['replaced'] !== []) {
+            $this->log('Core files that differed from the release were replaced (vendor/ and public/build/ not listed):'.PHP_EOL.'  '.implode(PHP_EOL.'  ', $changes['replaced']));
         }
+
+        if ($changes['removed'] !== []) {
+            $this->log('Core files no longer in the release were removed:'.PHP_EOL.'  '.implode(PHP_EOL.'  ', $changes['removed']));
+        }
+    }
+
+    /**
+     * @param  array{replaced: list<string>, removed: list<string>, added_count: int, backup: string}  $changes
+     */
+    protected function rememberLastResult(string $from, string $to, array $changes): void
+    {
+        $path = storage_path('app/updates/last-update.json');
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, json_encode([
+            'from' => $from,
+            'to' => $to,
+            'at' => now()->toDateTimeString(),
+        ] + $changes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     protected function log(string $message): void

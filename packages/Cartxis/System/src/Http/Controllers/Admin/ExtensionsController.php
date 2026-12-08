@@ -96,6 +96,8 @@ class ExtensionsController
             }
         }
 
+        $extensions->publishBuilds();
+
         return back()->with('success', "Extensions synced. Created: {$created}. Updated: {$updated}.");
     }
 

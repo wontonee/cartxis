@@ -2,24 +2,46 @@
 
 This document covers platform upgrades for existing Cartxis installations.
 
-## Merchants — one-click updates (recommended)
+## Merchants — core and extension updates
 
-Existing stores should **not** rely on `composer update` alone. Cartxis is the full application; dependency updates do not pull new Cartxis application code.
+Cartxis core and each extension update independently, like WordPress core and plugins. Full details: [UPDATES.md](./UPDATES.md).
 
-**Preferred path:**
+1. Admin → **System → Updates**
+   - **Cartxis core** → Check for updates → Update core (or `php artisan cartxis:update --apply`)
+   - **Extension updates** → Update per extension (or `php artisan cartxis:extension:update`)
+2. Smoke-test admin + storefront
 
-1. Admin → **System → Updates** → Check for updates → Update now  
-   or: `php artisan cartxis:update --apply`
-2. Confirm `.env` / `storage/` / `extension/` were preserved (automatic)
-3. Smoke-test admin + storefront
+A core update replaces only the core folders (`app`, `config`, `vendor`, `resources`, the core `packages/Cartxis/*` packages, `public/build`, …). `.env`, `storage/`, `extension/`, `templates/` and published theme/extension assets are never touched. Core files you edited are replaced; copies are kept in `storage/app/updates/backup-{timestamp}/files/` and listed on the Updates page. If migrations or the health check fail, the files are restored automatically.
 
-Full details: [UPDATES.md](./UPDATES.md).
+Existing stores should **not** rely on `composer update` alone: Cartxis is the full application, and dependency updates do not pull new Cartxis application code.
 
 Shared hosting without SSH: use the Updates screen in admin (requires write access to the app root).
 
-## Developers — git / Composer path
+### If the core update is blocked
 
-For contributors and self-hosted git installs: pull/checkout the release tag, then `composer install`, `npm run build` (if not using the shared-hosting zip), `php artisan migrate`, and `php artisan optimize:clear`. Do **not** run `cartxis:install` on an existing database.
+The Updates screen lists what to fix. A core update is refused only when:
+
+- an active extension, or the active non-default theme, has Vue pages but ships no prebuilt `build/` — install a release that includes `build/`, deactivate the extension or switch theme;
+- site code lives in core files: extra PSR-4 entries in the root `composer.json`, extra providers in `bootstrap/providers.php`, or non-core folders under `packages/Cartxis/` — move that code into an extension (its own `composer.json` / `extension.json` autoload and `provider`) or a theme (`theme.json` autoload, `hooks.php`).
+
+### Moving custom code out of core (one-time, for older custom stores)
+
+1. Create `extension/{code}/extension.json` with `code`, `name`, `version`, `provider` and `"autoload": {"psr-4": {"Vendor\\Package\\": "src/"}}`, and move the package's `src/`, migrations and views there.
+2. Remove its entry from the root `composer.json` and its provider from `bootstrap/providers.php`, then run `composer dump-autoload` once (or let the next core update replace those files).
+3. Build its Vue pages into `extension/{code}/build/` ([EXTENSION_FRONTEND.md](./EXTENSION_FRONTEND.md)); do the same for a custom theme (`build/` in the theme folder).
+4. `php artisan cartxis:extensions:sync`, then activate it.
+
+## Manual path — git / Composer (developers)
+
+For contributors and self-hosted git installs:
+
+1. Merge or check out the release tag into your project.
+2. `composer install --no-dev --optimize-autoloader`
+3. `npm ci && npm run build`
+4. `php artisan migrate --force`
+5. `php artisan optimize:clear`
+
+Do **not** run `cartxis:install` on an existing database.
 
 ## Laravel 13 (Cartxis 1.1+)
 
@@ -104,7 +126,7 @@ Compare your changes with the new defaults before overwriting.
 
 - Require `php: ^8.3` and `laravel/framework: ^13.0` in extension `composer.json` / `extension.json`.
 - Avoid deprecated CSRF middleware class names in custom Sanctum or route middleware config.
-- Re-run `php artisan cartxis:extension:sync` after upgrading.
+- Re-run `php artisan cartxis:extensions:sync` after upgrading.
 
 ### Rollback
 

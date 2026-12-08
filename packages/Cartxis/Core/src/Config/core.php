@@ -13,6 +13,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Published Extension Builds
+    |--------------------------------------------------------------------------
+    |
+    | extension/{code}/build is copied to {this}/{code}/build and served from
+    | /extension/{code}/build/.
+    |
+    */
+    'extensions_public_path' => public_path('extension'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Bundled Extensions Directory
     |--------------------------------------------------------------------------
     |

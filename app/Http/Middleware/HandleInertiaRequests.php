@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FrontendBundles;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -81,6 +82,7 @@ class HandleInertiaRequests extends Middleware
                     ];
                 }),
                 'sidebarOpen' => true,
+                'cartxisBundles' => ['extensions' => [], 'theme' => null],
                 'ziggy' => fn () => [
                     'location' => $request->url(),
                 ],
@@ -208,6 +210,8 @@ class HandleInertiaRequests extends Middleware
 
                 return app(\Cartxis\Core\Services\BootErrorRegistry::class)->all();
             },
+            // Prebuilt frontends of active extensions/theme (public/extension/{code}/build, public/templates/{slug}/build).
+            'cartxisBundles' => fn () => FrontendBundles::bundles(),
             'menu' => [
                 'admin' => $adminMenu,
                 'shop' => $shopMenu,

@@ -3,6 +3,7 @@
 namespace Cartxis\Core\Services;
 
 use Cartxis\Core\Models\Theme;
+use Cartxis\Core\Support\RuntimeAutoloader;
 use Cartxis\Shop\Services\HomeService;
 use Cartxis\UIEditor\Models\PageLayout;
 use Illuminate\Support\Collection;
@@ -126,9 +127,9 @@ class ThemeService
     }
 
     /**
-     * Copy template assets into public/templates/{slug}/.
+     * Copy template assets (and the prebuilt frontend in build/) into public/templates/{slug}/.
      */
-    protected function publishPublicAssets(string $themePath, string $slug): void
+    public function publishPublicAssets(string $themePath, string $slug): void
     {
         $publicThemePath = $this->paths->publicPath($slug);
 
@@ -150,6 +151,63 @@ class ThemeService
             File::ensureDirectoryExists($publicThemePath.'/css');
             File::copy($themeCssPath, $publicThemePath.'/css/theme.css');
         }
+
+        if (is_file($themePath.'/build/manifest.json')) {
+            File::copyDirectory($themePath.'/build', $publicThemePath.'/build');
+        }
+    }
+
+    /**
+     * Whether the theme ships its own prebuilt frontend (build/manifest.json).
+     * The bundled default theme is compiled into the core bundle instead.
+     */
+    public function hasOwnBuild(Theme|string $theme): bool
+    {
+        $path = $this->themePath($theme);
+
+        return $path !== null && is_file($path.'/build/manifest.json');
+    }
+
+    /**
+     * Whether the theme contains Vue pages that need compiling.
+     */
+    public function hasVuePages(Theme|string $theme): bool
+    {
+        $path = $this->themePath($theme);
+
+        if ($path === null) {
+            return false;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+            fn (\SplFileInfo $file) => ! ($file->isDir() && in_array($file->getFilename(), ['node_modules', 'vendor', 'build', '.git', '__MACOSX'], true)),
+        ));
+
+        foreach ($iterator as $file) {
+            if ($file instanceof \SplFileInfo && $file->isFile() && $file->getExtension() === 'vue') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Where a theme's prebuilt frontend is served from: public/templates/{slug}/build.
+     */
+    public function publicBuildPath(string $slug): string
+    {
+        return $this->paths->publicPath($slug).'/build';
+    }
+
+    protected function themePath(Theme|string $theme): ?string
+    {
+        if ($theme instanceof Theme) {
+            return $this->paths->resolve($theme->slug, $theme->category);
+        }
+
+        return $this->paths->resolve($theme);
     }
 
     public function active(): ?Theme
@@ -205,6 +263,7 @@ class ThemeService
 
         if ($result) {
             Cache::forget('active_theme');
+            $this->publishPublicAssets($theme->getPath(), $theme->slug);
             $this->restoreBundledTheme($theme->fresh());
 
             if (function_exists('do_action')) {
@@ -510,6 +569,8 @@ class ThemeService
         if (is_dir($viewPath)) {
             app('view')->addNamespace("theme.{$theme->slug}", $viewPath);
         }
+
+        RuntimeAutoloader::register($theme->getPath(), $theme->getConfig());
 
         $hooksPath = $theme->getPath().'/hooks.php';
 

@@ -15,8 +15,8 @@ class UpdateCommand extends Command
         {--check : Only check for a newer release}
         {--apply : Download and apply the latest update}
         {--dry-run : Validate update readiness without writing files}
-        {--skip-backup : Skip file backup before apply (not recommended)}
-        {--force-unsafe : Apply even when the store has custom code the update would overwrite. Requires typed confirmation.}';
+        {--skip-backup : Skip the database backup before apply (replaced core files are always copied to storage/app/updates/backup-*)}
+        {--force-unsafe : Apply even when the block rule fails (site code in core files, extensions/themes without their own build). Requires typed confirmation.}';
 
     protected $description = 'Check for or apply Cartxis core updates (cartxis.com API with GitHub Releases fallback).';
 
@@ -101,6 +101,7 @@ class UpdateCommand extends Command
                 ignoreCompatibility: $ignoreCompatibility,
             );
             $this->{$result['success'] ? 'info' : 'error'}($result['message']);
+            $this->printChanges($result['changes'] ?? null);
 
             return $result['success'] ? self::SUCCESS : self::FAILURE;
         }
@@ -125,8 +126,32 @@ class UpdateCommand extends Command
         }
 
         $this->newLine();
-        $this->line('Keep custom code in an extension (extension/) or a theme (templates/storefront/), never in core files. Customised stores should update manually. See docs/UPDATES.md.');
+        $this->line('Site, extension and theme code must live in extension/ or templates/ (with their own composer.json autoload and build/), never in the root composer.json, bootstrap/providers.php or packages/Cartxis. See docs/UPDATES.md.');
         $this->newLine();
+    }
+
+    /**
+     * @param  array{replaced: list<string>, removed: list<string>, added_count: int, backup: string}|null  $changes
+     */
+    protected function printChanges(?array $changes): void
+    {
+        if ($changes === null) {
+            return;
+        }
+
+        if ($changes['replaced'] !== []) {
+            $this->warn('Core files that differed from the release were replaced (copies in '.$changes['backup'].'/files):');
+            foreach ($changes['replaced'] as $path) {
+                $this->line('  '.$path);
+            }
+        }
+
+        if ($changes['removed'] !== []) {
+            $this->warn('Core files no longer in the release were removed (copies in '.$changes['backup'].'/files):');
+            foreach ($changes['removed'] as $path) {
+                $this->line('  '.$path);
+            }
+        }
     }
 
     protected function confirmUnsafe(): bool
@@ -137,8 +162,8 @@ class UpdateCommand extends Command
             return false;
         }
 
-        $this->warn('The update overwrites every file from the release except .env, storage/ and extension/, and replaces the compiled frontend in public/build.');
-        $this->warn('The custom code listed above may be overwritten or stop working.');
+        $this->warn('The update replaces core paths (composer.json, bootstrap/providers.php, vendor/, packages/Cartxis core packages, public/build, …). Site paths are left alone.');
+        $this->warn('The code and extensions/themes listed above may stop working until you move them out of core or add their own build.');
 
         $answer = (string) $this->ask('Type "'.self::UNSAFE_CONFIRMATION.'" to continue');
 

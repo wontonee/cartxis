@@ -69,10 +69,13 @@ test('a stock install has no compatibility issues', function () {
         ->and((new UpdateCompatibilityChecker)->issues())->toBe([]);
 });
 
-test('an active extension that is not shipped with core blocks the update', function () {
+test('an active custom extension with vue pages and no build blocks the update', function () {
     Extension::create(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0', 'active' => true, 'installed' => true]);
+    File::ensureDirectoryExists($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages');
+    File::put($this->fixture.'/extension/acme-loyalty/extension.json', json_encode(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0']));
+    File::put($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages/Index.vue', '<template><div /></template>');
 
-    $issue = updateCompatIssue($this->checker, 'custom_extensions');
+    $issue = updateCompatIssue($this->checker, 'extension_without_build');
 
     expect($issue)->not->toBeNull()
         ->and($issue['items'])->toBe(['acme-loyalty'])
@@ -80,10 +83,24 @@ test('an active extension that is not shipped with core blocks the update', func
         ->and($issue['fix'])->not->toBe('');
 });
 
+test('an active custom extension that ships its own build does not block the update', function () {
+    Extension::create(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0', 'active' => true, 'installed' => true]);
+    File::ensureDirectoryExists($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages');
+    File::put($this->fixture.'/extension/acme-loyalty/extension.json', json_encode(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0']));
+    File::put($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages/Index.vue', '<template><div /></template>');
+    File::ensureDirectoryExists($this->fixture.'/extension/acme-loyalty/build');
+    File::put($this->fixture.'/extension/acme-loyalty/build/manifest.json', '{}');
+
+    expect(updateCompatCodes($this->checker))->not->toContain('extension_without_build');
+});
+
 test('inactive custom extensions do not block the update', function () {
     Extension::create(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0', 'active' => false, 'installed' => true]);
+    File::ensureDirectoryExists($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages');
+    File::put($this->fixture.'/extension/acme-loyalty/extension.json', json_encode(['code' => 'acme-loyalty', 'name' => 'Acme Loyalty', 'version' => '1.0.0']));
+    File::put($this->fixture.'/extension/acme-loyalty/src/Resources/js/pages/Index.vue', '<template><div /></template>');
 
-    expect(updateCompatCodes($this->checker))->not->toContain('custom_extensions');
+    expect(updateCompatCodes($this->checker))->not->toContain('extension_without_build');
 });
 
 test('extensions bundled inside core packages are exempt', function () {
@@ -99,18 +116,32 @@ test('extensions bundled inside core packages are exempt', function () {
         Extension::create(['code' => $code, 'name' => $code, 'version' => '1.0.0', 'active' => true, 'installed' => true]);
     }
 
-    expect(updateCompatCodes($this->checker))->not->toContain('custom_extensions');
+    expect(updateCompatCodes($this->checker))->not->toContain('extension_without_build');
 });
 
-test('an active theme other than cartxis-default blocks the update', function () {
+test('an active custom theme with vue pages and no build blocks the update', function () {
+    File::ensureDirectoryExists($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages');
+    File::put($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages/Home.vue', '<template><div /></template>');
+
     $theme = Theme::create(['name' => 'Acme', 'slug' => 'acme-theme', 'version' => '1.0.0', 'category' => 'fashion']);
     $theme->activate();
 
-    $issue = updateCompatIssue($this->checker, 'custom_theme');
+    $issue = updateCompatIssue($this->checker, 'theme_without_build');
 
     expect($issue)->not->toBeNull()
-        ->and($issue['items'])->toContain('Active theme: acme-theme')
-        ->and($issue['fix'])->toContain('never edit');
+        ->and($issue['items'])->toBe(['acme-theme']);
+});
+
+test('an active custom theme with its own build does not block the update', function () {
+    File::ensureDirectoryExists($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages');
+    File::put($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages/Home.vue', '<template><div /></template>');
+    File::ensureDirectoryExists($this->fixture.'/templates/storefront/fashion/acme-theme/build');
+    File::put($this->fixture.'/templates/storefront/fashion/acme-theme/build/manifest.json', '{}');
+
+    $theme = Theme::create(['name' => 'Acme', 'slug' => 'acme-theme', 'version' => '1.0.0', 'category' => 'fashion']);
+    $theme->activate();
+
+    expect(updateCompatCodes($this->checker))->not->toContain('theme_without_build');
 });
 
 test('the default theme being active does not block the update', function () {
@@ -118,24 +149,14 @@ test('the default theme being active does not block the update', function () {
         ?? Theme::create(['name' => 'Default', 'slug' => 'cartxis-default', 'version' => '1.0.0', 'category' => 'general']);
     $theme->activate();
 
-    expect(updateCompatCodes($this->checker))->not->toContain('custom_theme');
+    expect(updateCompatCodes($this->checker))->not->toContain('theme_without_build');
 });
 
-test('an installed custom theme folder with vue files blocks the update', function () {
+test('an inactive custom theme folder with vue files does not block the update', function () {
     File::ensureDirectoryExists($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages');
     File::put($this->fixture.'/templates/storefront/fashion/acme-theme/resources/views/pages/Home.vue', '<template><div /></template>');
 
-    $issue = updateCompatIssue($this->checker, 'custom_theme');
-
-    expect($issue)->not->toBeNull()
-        ->and($issue['items'])->toBe(['Custom theme with Vue pages: templates/storefront/fashion/acme-theme']);
-});
-
-test('a custom theme folder without vue files does not block the update', function () {
-    File::ensureDirectoryExists($this->fixture.'/templates/storefront/fashion/acme-theme');
-    File::put($this->fixture.'/templates/storefront/fashion/acme-theme/theme.json', '{}');
-
-    expect(updateCompatCodes($this->checker))->not->toContain('custom_theme');
+    expect(updateCompatCodes($this->checker))->not->toContain('theme_without_build');
 });
 
 test('extra psr-4 entries in composer.json block the update', function () {

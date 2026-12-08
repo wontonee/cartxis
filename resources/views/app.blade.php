@@ -60,6 +60,7 @@
         @if ($themeStylesheet)
             <link rel="stylesheet" href="{{ $themeStylesheet }}">
         @endif
+        @include('partials.cartxis-importmap')
         @vite(['resources/js/app.ts'])
         @inertiaHead
     </head>

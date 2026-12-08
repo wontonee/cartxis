@@ -229,7 +229,7 @@ Channel, Currency, EmailConfiguration, EmailTemplate, Extension, Locale, MenuIte
 
 ### Extension Boot
 
-During `CoreServiceProvider::boot()`, all **active** extensions are dynamically loaded. The service provider iterates the `extensions` table, discovers each extension's manifest, and registers its ServiceProvider at runtime.
+During `CoreServiceProvider::boot()`, all **active** extensions are dynamically loaded. The service provider iterates the `extensions` table, discovers each extension's manifest, registers its PSR-4 namespaces (`RuntimeAutoloader`, from the extension's `composer.json` or `extension.json` `autoload`) and registers its ServiceProvider at runtime.
 
 ---
 
@@ -833,7 +833,7 @@ All page navigation goes through Laravel routes → controllers return `Inertia:
 | `app.php` | App name, URL, timezone, version (`APP_VERSION`) |
 | `auth.php` | Guards (web, admin), providers, password resets |
 | `database.php` | MySQL connection config |
-| `inertia.php` | SSR enabled (`127.0.0.1:13714`), page paths, extensions |
+| `inertia.php` | SSR off by default (`INERTIA_SSR_ENABLED`, `INERTIA_SSR_URL` = `127.0.0.1:13714`), page paths, extensions |
 | `fortify.php` | Fortify features (registration, password reset, 2FA) |
 | `sanctum.php` | Sanctum token expiration, middleware |
 | `session.php` | Session driver, lifetime |
@@ -924,7 +924,7 @@ composer test
 |---------|--------|
 | `composer setup` | Full install: composer install, .env copy, key:generate, migrate, npm install/build |
 | `composer dev` | Concurrently runs: `php artisan serve` + `queue:listen` + `npm run dev` |
-| `composer dev:ssr` | Runs serve + queue + pail + Inertia SSR |
+| `composer dev:ssr` | Runs serve + queue + pail + Inertia SSR (set `INERTIA_SSR_ENABLED=true` in `.env` first) |
 | `composer test` | `config:clear` + `pest` |
 
 ### NPM Scripts
@@ -950,6 +950,18 @@ composer test
 | `php artisan cartxis:extensions:activate {code}` | Activate an extension |
 | `php artisan cartxis:extensions:deactivate {code}` | Deactivate an extension |
 | `php artisan cartxis:extensions:uninstall {code}` | Remove an extension |
+| `php artisan cartxis:extension:install {code\|url\|zip} [--activate] [--license=]` | Download / unpack an extension into `extension/{code}`, run its migrations, publish its `build/` |
+| `php artisan cartxis:extension:update [{code}] [--check] [--license=]` | Check or apply extension updates (`update_url` in `extension.json`, then the catalog); rolls back on a failed health check |
+
+### Updates
+
+| Command | Purpose |
+|---------|---------|
+| `php artisan cartxis:update --check` | Check for a newer Cartxis core (cartxis.com API, GitHub Releases fallback) and show block reasons |
+| `php artisan cartxis:update --apply` | Replace the core paths (`cartxis.updates.core_paths`), migrate, health check; restores files on failure |
+| `php artisan cartxis:health` | Render `/` and `/admin/login` in-process and check compiled / published builds |
+
+Extension and theme code is autoloaded at runtime from their own `composer.json` / `extension.json` / `theme.json` `autoload.psr-4`; never add it to the root `composer.json` or `bootstrap/providers.php`. Prebuilt frontends: `extension/{code}/build/` → `public/extension/{code}/build/`, theme `build/` → `public/templates/{slug}/build/`. See [UPDATES.md](./UPDATES.md).
 
 **`cartxis:extension:make` usage:**
 
@@ -1057,7 +1069,7 @@ composer test
 | `Cartxis\API\` | `packages/Cartxis/API/` |
 | `Cartxis\Setup\` | `packages/Cartxis/Setup/src/` |
 | `Cartxis\Stripe\` | `packages/Cartxis/Stripe/src/` |
-| `Cartxis\Razorpay\` | `packages/Cartxis/Razorpay/src/` |
+| `Cartxis\Razorpay\` | `packages/Cartxis/RazorPay/src/` |
 | `Cartxis\PayPal\` | `packages/Cartxis/PayPal/src/` |
 | `Cartxis\PayUMoney\` | `packages/Cartxis/PayUMoney/src/` |
 | `Cartxis\PhonePe\` | `packages/Cartxis/PhonePe/src/` |

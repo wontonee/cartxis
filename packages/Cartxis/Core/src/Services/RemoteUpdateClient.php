@@ -65,19 +65,24 @@ class RemoteUpdateClient
      *
      * @return array{path: string, hash: string|null}
      */
-    public function download(string $url, ?string $expectedSha256 = null): array
+    public function download(string $url, ?string $expectedSha256 = null, ?string $bearerToken = null): array
     {
         $dir = storage_path('app/updates');
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
-        $path = $dir.'/cartxis-update-'.time().'.zip';
+        $path = $dir.'/cartxis-update-'.time().'-'.substr(md5($url.microtime()), 0, 8).'.zip';
 
-        $response = $this->httpClient()
+        $request = $this->httpClient()
             ->timeout(300)
-            ->withOptions(['stream' => false])
-            ->get($url);
+            ->withOptions(['stream' => false]);
+
+        if ($bearerToken !== null && $bearerToken !== '') {
+            $request = $request->withToken($bearerToken);
+        }
+
+        $response = $request->get($url);
 
         if (! $response->successful()) {
             throw new \RuntimeException('Unable to download update package (HTTP '.$response->status().').');
@@ -267,5 +272,42 @@ class RemoteUpdateClient
     protected function endpoint(string $path): string
     {
         return $this->baseUrl().'/'.ltrim($path, '/');
+    }
+
+    /**
+     * Absolute URL on the Cartxis updates API (e.g. "extensions").
+     */
+    public function apiUrl(string $path): string
+    {
+        return $this->endpoint($path);
+    }
+
+    /**
+     * JSON GET with the store's API key; null when unreachable or not a 2xx response.
+     *
+     * @return array<mixed>|null
+     */
+    public function getJson(string $url, ?string $bearerToken = null): ?array
+    {
+        try {
+            $request = $this->httpClient()->connectTimeout(5)->timeout(10);
+            $token = $bearerToken ?? $this->apiKey();
+
+            if ($token !== '') {
+                $request = $request->withToken($token);
+            }
+
+            $response = $request->get($url);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $json = $response->json();
+
+        return is_array($json) ? $json : null;
     }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, computed, markRaw, onErrorCaptured, type Component } from 'vue'
 import { usePage } from '@inertiajs/vue3'
+import { findThemeBundle, importFromBundle } from '@/lib/cartxisBundles'
 
 interface Block   { id: string; type: string; settings: Record<string, unknown> }
 interface Column  { id: string; width: number; settings: Record<string, unknown>; blocks: Block[] }
@@ -25,11 +26,22 @@ function toPascal(str: string): string {
   return str.split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('')
 }
 
-function loadTemplateBlock(slug: string, pascal: string) {
+function loadTemplateBlockFromCore(slug: string, pascal: string) {
   const suffix = `/${slug}/blocks/${pascal}Block.vue`
   const entry = Object.entries(templateBlockModules).find(([key]) => key.includes(suffix))
 
   return entry ? entry[1]() : Promise.reject(new Error(`Template block not found: ${suffix}`))
+}
+
+async function loadTemplateBlock(slug: string, pascal: string): Promise<Component> {
+  const bundle = findThemeBundle(slug)
+
+  if (bundle && !import.meta.env.DEV) {
+    const loaded = await importFromBundle<{ default: Component }>(bundle, `blocks/${pascal}Block.vue`).catch(() => null)
+    if (loaded) return loaded.default
+  }
+
+  return loadTemplateBlockFromCore(slug, pascal)
 }
 
 const blockComponentCache = new Map<string, Component>()
