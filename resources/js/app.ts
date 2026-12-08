@@ -7,6 +7,8 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { createPinia } from 'pinia';
 import { initializeTheme } from './composables/useAppearance';
+import { setCartxisBundles } from './lib/cartxisBundles';
+import { resolveExtensionPage } from './lib/resolveExtensionPage';
 import { resolveTemplatePage } from './lib/resolveTemplatePage';
 import { createCartxisI18n, syncI18nFromPageProps } from './plugins/i18n';
 
@@ -23,19 +25,13 @@ createInertiaApp({
                 .replace(/^templates\/([^/]+)\/resources\/views\//, 'templates/$1/');
         }
 
-        // Extension pages (e.g. "Extensions/SalesChat/Settings") — resolved from
-        // extension/*/src/Resources/js/pages/**/*.vue so that premium extensions
-        // stay completely self-contained and never pollute the main app source.
+        // Extension pages (e.g. "Extensions/SalesChat/Settings") — loaded from the
+        // extension's prebuilt bundle (extension/{code}/build), else the core bundle.
         if (name.startsWith('Extensions/')) {
-            const componentPath = name.slice('Extensions/'.length) // e.g. "SalesChat/Settings"
-            const pages = import.meta.glob<DefineComponent>('../../extension/*/src/Resources/js/pages/**/*.vue')
-            const entry = Object.entries(pages).find(([key]) => key.endsWith(`/pages/${componentPath}.vue`))
-            if (entry) return entry[1]()
-            throw new Error(`Extension page not found: ${name}`)
+            return resolveExtensionPage(name.slice('Extensions/'.length))
         }
 
-        // Storefront template pages — glob first, then Vite manifest fallback for
-        // themes installed after the main app bundle was last built.
+        // Storefront template pages — the theme's prebuilt bundle, then the core bundle.
         if (name.startsWith('templates/')) {
             return resolveTemplatePage(name)
         }
@@ -89,6 +85,7 @@ if (forceLightStorefront) {
 router.on('navigate', (event) => {
     const pageProps = event.detail.page.props as Record<string, unknown>;
     syncI18nFromPageProps(pageProps);
+    setCartxisBundles(pageProps.cartxisBundles);
 
     const token = pageProps.csrf_token as string | undefined;
     if (token) {

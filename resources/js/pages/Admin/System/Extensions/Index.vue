@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Head, router } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import ConfirmDeleteModal from '@/components/Admin/ConfirmDeleteModal.vue'
-import { RefreshCcw, Puzzle, Box, Power, Play, Pause, Trash2, Download } from 'lucide-vue-next'
+import { RefreshCcw, Puzzle, Box, Power, Play, Pause, Trash2, Download, ArrowUpCircle } from 'lucide-vue-next'
 
 type ExtensionSource = 'bundled' | 'filesystem' | null
 
@@ -98,14 +98,24 @@ const confirmUninstall = () => {
           </p>
         </div>
 
-        <button
-          @click="sync"
-          :disabled="isSyncing"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 border border-transparent rounded-xl text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <RefreshCcw class="w-4 h-4" :class="isSyncing ? 'animate-spin' : ''" />
-          Sync Extensions
-        </button>
+        <div class="flex items-center gap-3">
+          <Link
+            href="/admin/system/updates"
+            class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
+          >
+            <ArrowUpCircle class="w-4 h-4" />
+            Check for Updates
+          </Link>
+
+          <button
+            @click="sync"
+            :disabled="isSyncing"
+            class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 border border-transparent rounded-xl text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCcw class="w-4 h-4" :class="isSyncing ? 'animate-spin' : ''" />
+            Sync Extensions
+          </button>
+        </div>
       </div>
 
       <!-- Content -->

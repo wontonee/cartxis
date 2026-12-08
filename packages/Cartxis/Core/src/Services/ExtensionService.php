@@ -3,9 +3,10 @@
 namespace Cartxis\Core\Services;
 
 use Cartxis\Core\Models\Extension;
+use Cartxis\Core\Support\RuntimeAutoloader;
+use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Exception;
 
 class ExtensionService
 {
@@ -72,20 +73,20 @@ class ExtensionService
     {
         $extensions = collect();
 
-        if (!File::isDirectory($path)) {
+        if (! File::isDirectory($path)) {
             return $extensions;
         }
 
         foreach (File::directories($path) as $directory) {
-            $manifestPath = $directory . '/extension.json';
+            $manifestPath = $directory.'/extension.json';
 
-            if (!File::exists($manifestPath)) {
+            if (! File::exists($manifestPath)) {
                 continue;
             }
 
             $manifest = json_decode(File::get($manifestPath), true);
 
-            if (!$this->isValidManifest($manifest)) {
+            if (! $this->isValidManifest($manifest)) {
                 continue;
             }
 
@@ -105,8 +106,8 @@ class ExtensionService
      */
     protected function isValidManifest(array $manifest): bool
     {
-        return isset($manifest['code']) 
-            && isset($manifest['name']) 
+        return isset($manifest['code'])
+            && isset($manifest['name'])
             && isset($manifest['version']);
     }
 
@@ -123,7 +124,7 @@ class ExtensionService
 
         $discovered = $this->discover()->firstWhere('manifest.code', $code);
 
-        if (!$discovered) {
+        if (! $discovered) {
             throw new Exception("Extension {$code} not found.");
         }
 
@@ -154,6 +155,8 @@ class ExtensionService
         // Run install hook
         $this->runExtensionMethod($code, 'install');
 
+        $this->publishBuild($code);
+
         $this->hookService->doAction('extension.installed', $extension);
 
         return $extension;
@@ -166,7 +169,7 @@ class ExtensionService
     {
         $extension = Extension::where('code', $code)->first();
 
-        if (!$extension || !$extension->installed) {
+        if (! $extension || ! $extension->installed) {
             throw new Exception("Extension {$code} is not installed.");
         }
 
@@ -181,6 +184,8 @@ class ExtensionService
         $this->menuService->removeByExtension($code);
         $this->settingService->deleteByExtension($code);
 
+        $this->unpublishBuild($code);
+
         $this->hookService->doAction('extension.uninstalled', $extension);
 
         return $extension->delete();
@@ -193,11 +198,13 @@ class ExtensionService
     {
         $extension = Extension::where('code', $code)->firstOrFail();
 
-        if (!$extension->canActivate()) {
+        if (! $extension->canActivate()) {
             throw new Exception("Extension {$code} cannot be activated.");
         }
 
         $extension->update(['active' => true]);
+
+        $this->publishBuild($code);
 
         // Run activate hook
         $this->runExtensionMethod($code, 'activate');
@@ -214,7 +221,7 @@ class ExtensionService
     {
         $extension = Extension::where('code', $code)->firstOrFail();
 
-        if (!$extension->canDeactivate()) {
+        if (! $extension->canDeactivate()) {
             throw new Exception("Extension {$code} cannot be deactivated.");
         }
 
@@ -235,13 +242,13 @@ class ExtensionService
     {
         $discovered = $this->discover()->firstWhere('manifest.code', $code);
 
-        if (!$discovered) {
+        if (! $discovered) {
             return;
         }
 
         $providerClass = $discovered['manifest']['provider'] ?? null;
 
-        if (!$providerClass) {
+        if (! $providerClass) {
             return;
         }
 
@@ -254,7 +261,8 @@ class ExtensionService
     }
 
     /**
-     * Require provider file if the provider class is not already autoloadable.
+     * Require provider file if the provider class is not autoloadable after the
+     * extension's own PSR-4 namespaces are registered.
      *
      * Supports:
      * - manifest.provider_file: explicit relative file path
@@ -262,14 +270,16 @@ class ExtensionService
      */
     protected function requireProviderIfNeeded(array $discovered): void
     {
+        $this->registerAutoload($discovered);
+
         $providerClass = $discovered['manifest']['provider'] ?? null;
-        if (!$providerClass || class_exists($providerClass)) {
+        if (! $providerClass || class_exists($providerClass)) {
             return;
         }
 
         $providerFile = $discovered['manifest']['provider_file'] ?? null;
         if ($providerFile) {
-            $providerPath = rtrim($discovered['path'], '/\\') . '/' . ltrim($providerFile, '/\\');
+            $providerPath = rtrim($discovered['path'], '/\\').'/'.ltrim($providerFile, '/\\');
             if (File::exists($providerPath)) {
                 require_once $providerPath;
             }
@@ -278,9 +288,140 @@ class ExtensionService
         }
 
         // Legacy fallback
-        $legacyProviderPath = $discovered['path'] . '/src/' . str_replace('\\', '/', $providerClass) . '.php';
+        $legacyProviderPath = $discovered['path'].'/src/'.str_replace('\\', '/', $providerClass).'.php';
         if (File::exists($legacyProviderPath)) {
             require_once $legacyProviderPath;
+        }
+    }
+
+    /**
+     * Register the extension's PSR-4 namespaces (composer.json / extension.json `autoload`).
+     *
+     * @param  array{path: string, manifest: array<string, mixed>}  $discovered
+     * @return array<string, list<string>>
+     */
+    public function registerAutoload(array $discovered): array
+    {
+        return RuntimeAutoloader::register($discovered['path'], (array) ($discovered['manifest'] ?? []));
+    }
+
+    /**
+     * Directory that holds filesystem extensions (extension/).
+     */
+    public function extensionsPath(): string
+    {
+        return rtrim($this->extensionsPath, '/\\');
+    }
+
+    /**
+     * Directory of a discovered extension.
+     */
+    public function path(string $code): ?string
+    {
+        $discovered = $this->discover()->firstWhere('manifest.code', $code);
+
+        return $discovered['path'] ?? null;
+    }
+
+    public function isBundled(string $code): bool
+    {
+        return ($this->discover()->firstWhere('manifest.code', $code)['source'] ?? null) === 'bundled';
+    }
+
+    /**
+     * Whether the extension ships its own prebuilt frontend (build/manifest.json).
+     */
+    public function hasOwnBuild(string $code): bool
+    {
+        $path = $this->path($code);
+
+        return $path !== null && is_file($path.'/build/manifest.json');
+    }
+
+    /**
+     * Whether the extension contains Vue pages that need compiling.
+     */
+    public function hasVuePages(string $code): bool
+    {
+        $path = $this->path($code);
+
+        if ($path === null) {
+            return false;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+            fn (\SplFileInfo $file) => ! ($file->isDir() && in_array($file->getFilename(), ['node_modules', 'vendor', 'build', '.git', '__MACOSX'], true)),
+        ));
+
+        foreach ($iterator as $file) {
+            if ($file instanceof \SplFileInfo && $file->isFile() && $file->getExtension() === 'vue') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Where an extension's prebuilt frontend is served from: public/extension/{code}/build.
+     */
+    public function publicBuildPath(string $code): string
+    {
+        return rtrim((string) config('core.extensions_public_path', public_path('extension')), '/\\').'/'.$code.'/build';
+    }
+
+    /**
+     * Copy extension/{code}/build into public/extension/{code}/build (replacing an older copy).
+     */
+    public function publishBuild(string $code): bool
+    {
+        $path = $this->path($code);
+        $target = $this->publicBuildPath($code);
+
+        if ($path === null || ! is_file($path.'/build/manifest.json')) {
+            if (is_dir($target)) {
+                File::deleteDirectory($target);
+            }
+
+            return false;
+        }
+
+        if (is_dir($target)) {
+            File::deleteDirectory($target);
+        }
+
+        File::ensureDirectoryExists(dirname($target));
+
+        return File::copyDirectory($path.'/build', $target);
+    }
+
+    public function unpublishBuild(string $code): void
+    {
+        $target = $this->publicBuildPath($code);
+
+        if (is_dir($target)) {
+            File::deleteDirectory($target);
+        }
+
+        $parent = dirname($target);
+
+        if (is_dir($parent) && (scandir($parent) ?: []) === ['.', '..']) {
+            @rmdir($parent);
+        }
+    }
+
+    /**
+     * Republish the build of every discovered extension.
+     */
+    public function publishBuilds(): void
+    {
+        foreach ($this->discover() as $item) {
+            $code = (string) ($item['manifest']['code'] ?? '');
+
+            if ($code !== '' && (is_file($item['path'].'/build/manifest.json') || is_dir($this->publicBuildPath($code)))) {
+                $this->publishBuild($code);
+            }
         }
     }
 

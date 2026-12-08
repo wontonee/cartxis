@@ -74,6 +74,8 @@ class ExtensionsSyncCommand extends Command
             }
         }
 
+        $extensions->publishBuilds();
+
         $this->info("Extensions synced. Created: {$created}. Updated: {$updated}.");
         $this->line("Tip: run `php artisan cartxis:extensions:list` to view status.");
 

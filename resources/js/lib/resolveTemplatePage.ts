@@ -1,4 +1,5 @@
 import type { DefineComponent } from 'vue'
+import { findThemeBundle, importFromBundle, withBundleFallback } from './cartxisBundles'
 
 type ViteManifestEntry = {
     file: string
@@ -20,7 +21,7 @@ function normalizeTemplateName(name: string): string {
 function templateNotFoundError(name: string): Error {
     return new Error(
         `Template page not found: ${name}. ` +
-        'Run npm run build after installing a theme, then hard-refresh the storefront.',
+        'Ship the theme with its own build (npm run build:theme -- <slug>) or run npm run build, then hard-refresh the storefront.',
     )
 }
 
@@ -92,10 +93,7 @@ async function resolveFromManifest(themeSlug: string, suffix: string): Promise<D
     return module.default as DefineComponent
 }
 
-export async function resolveTemplatePage(name: string): Promise<DefineComponent> {
-    const normalized = normalizeTemplateName(name)
-    const { themeSlug, suffix } = parseTemplateName(normalized)
-
+async function resolveFromCoreBundle(themeSlug: string, suffix: string): Promise<DefineComponent> {
     const globEntry = findGlobEntry(themeSlug, suffix)
 
     if (globEntry) {
@@ -103,6 +101,27 @@ export async function resolveTemplatePage(name: string): Promise<DefineComponent
     }
 
     return resolveFromManifest(themeSlug, suffix)
+}
+
+/**
+ * Resolve "templates/{slug}/..." from the theme's own prebuilt bundle
+ * (templates/storefront/{category}/{slug}/build), falling back to the core bundle.
+ * In dev the source glob wins so HMR keeps working.
+ */
+export async function resolveTemplatePage(name: string): Promise<DefineComponent> {
+    const normalized = normalizeTemplateName(name)
+    const { themeSlug, componentPath, suffix } = parseTemplateName(normalized)
+    const bundle = findThemeBundle(themeSlug)
+
+    if (! bundle || (import.meta.env.DEV && findGlobEntry(themeSlug, suffix))) {
+        return resolveFromCoreBundle(themeSlug, suffix)
+    }
+
+    return withBundleFallback<DefineComponent>(
+        async () => (await importFromBundle<{ default: DefineComponent }>(bundle, `resources/views/${componentPath}.vue`))?.default ?? null,
+        () => resolveFromCoreBundle(themeSlug, suffix),
+        normalized,
+    )
 }
 
 export function clearTemplateManifestCache(): void {

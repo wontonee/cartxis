@@ -172,7 +172,13 @@ ls public/build/manifest.json
 
 ### Storefront page says “Template page not found”
 
-Theme Vue pages are bundled at **build time**. Installing a theme after the last build leaves pages out of the manifest.
+Themes that ship a prebuilt `build/` folder load their pages from `public/templates/{slug}/build/`. Check that it was published:
+
+```bash
+ls public/templates/YOUR-THEME-SLUG/build/manifest.json
+```
+
+Themes without their own build are compiled into the core bundle at **build time**. Installing one after the last build leaves its pages out of the manifest.
 
 ```bash
 npm run build
@@ -286,6 +292,29 @@ After **activating or installing a theme on production**, run `php artisan optim
 - Optional: `template.json` (catalog metadata), `data/theme-data.json`, `config/settings.php`, `resources/css/theme.css`
 - Block overrides: see [THEME_BLOCK_ARCHITECTURE.md](./THEME_BLOCK_ARCHITECTURE.md)
 - Architecture overview: [ARCHITECTURE.md](./ARCHITECTURE.md)
+
+### Building a theme (prebuilt frontend)
+
+Ship your theme with its own compiled pages and blocks so stores can install and update it without
+running `npm run build`, and so core updates can't drop your pages:
+
+```bash
+npm run build:theme -- your-theme-slug          # finds templates/storefront/*/your-theme-slug
+```
+
+This writes `templates/storefront/{category}/{slug}/build/` (`manifest.json` + `assets/`, base
+`/templates/{slug}/build/`) from `resources/views/**/*.vue` and `blocks/**/*.vue`, then copies it to
+`public/templates/{slug}/build/`. Commit or zip `build/` with the theme. Install and activate publish it.
+
+- Import core through the SDK paths you already use: `@/composables/useCart`, `@/Stores/cartStore`,
+  `@/components/UIEditor/UIBlockRenderer.vue`, `@/components/ui/button`, … Vue, Inertia and Pinia come
+  from core at runtime, so the cart and other state are shared with the rest of the store.
+- Tailwind classes are compiled from your theme's own sources. Keep `resources/css/theme.css` for your
+  design tokens; it is still published to `public/templates/{slug}/css/theme.css`.
+- Themes without `build/` keep working from the core bundle (rebuild core after installing them).
+- `cartxis-default` is part of the core bundle and needs no build.
+
+Full import surface, limits and runtime details: [EXTENSION_FRONTEND.md](./EXTENSION_FRONTEND.md).
 
 ---
 
