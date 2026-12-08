@@ -1,3 +1,17 @@
+# 1.0.23 — Prebuilt extension/theme frontends and safer core updates
+
+Core one-click updates now replace **only core paths** (app, config, vendor, `packages/Cartxis` core packages, `public/build`, …). Site paths stay untouched: `.env`, `storage/`, `extension/`, `templates/`, `public/extension/`, `public/templates/`.
+
+- **Safer apply:** `CoreUpdater` overlays the release onto core paths, keeps copies of replaced/removed files under `storage/app/updates/`, and rolls back if migrate / optimize / health fail.
+- **Compatibility block is narrower:** an active custom extension or theme only blocks the update when it has Vue pages **without** its own `build/manifest.json`. Extensions/themes that ship a prebuilt frontend can stay active.
+- **Build & ship:** `npm run build:extension -- {code}` and `npm run build:theme -- {slug}` publish assets under `public/extension/` / `public/templates/`. See [EXTENSION_FRONTEND.md](./EXTENSION_FRONTEND.md).
+- **CLI:** `cartxis:extension:install`, `cartxis:extension:update`, `cartxis:health`.
+- Boot crash guard from 1.0.22 is unchanged. Cashfree remains bundled.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: ensure each active custom extension/theme has a prebuilt build (or deactivate it) before applying.
+
+---
+
 # 1.0.22 — Boot crash guard and safe one-click updates (hotfix)
 
 > **Important for customised stores:** if your store has custom code (a custom theme or extension, extra PSR-4 or providers in `composer.json` or `bootstrap/providers.php`, or edits to core files), do not use one-click update for this release. Update manually and keep your custom code in a theme or extension.
