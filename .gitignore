@@ -18,6 +18,10 @@ Agents.md
 # Commercial extensions — do not ship with OSS Cartxis
 /extension/cartxis-multivendor
 /extension/cartxis-delivery
+# Their prebuilt frontends stay on licensed installs only (never in the OSS zip)
+/public/extension/cartxis-multivendor/
+/public/extension/cartxis-delivery/
+/public/extension/cartxis-saleschat/build/
 /.github/agents/*
 /.github/copilot/*
 /example-shop
