@@ -1,3 +1,15 @@
+# 1.0.24 — Storefront sale pricing, campaigns, and brands APIs
+
+Themes can drive announce bars, deal-of-day, on-sale grids, and brand strips from Marketing promotions and product `special_price` without hardcoding sale data.
+
+- Storefront APIs expose sale pricing, active campaigns, and brands for theme blocks
+- UI Editor: Brands grid block; Products grid can target on-sale / campaign collections
+- See [API_REFERENCE.md](./API_REFERENCE.md) for the storefront endpoints
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`.
+
+---
+
 # 1.0.23 — Prebuilt extension/theme frontends and safer core updates
 
 Core one-click updates now replace **only core paths** (app, config, vendor, `packages/Cartxis` core packages, `public/build`, …). Site paths stay untouched: `.env`, `storage/`, `extension/`, `templates/`, `public/extension/`, `public/templates/`.
