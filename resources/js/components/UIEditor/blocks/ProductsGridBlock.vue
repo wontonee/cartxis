@@ -44,11 +44,22 @@ const {
         </div>
         <div class="p-3">
           <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ product.name }}</p>
-          <p v-if="settings.show_price" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-1">
-            {{ product.type === 'quote'
-              ? 'Price on request'
-              : formatPrice(typeof product.price === 'string' ? parseFloat(product.price) : product.price) }}
-          </p>
+          <div v-if="settings.show_price" class="mt-1">
+            <template v-if="product.type === 'quote'">
+              <p class="text-sm font-bold text-indigo-600 dark:text-indigo-400">Price on request</p>
+            </template>
+            <template v-else-if="product.effective_price != null && product.effective_price < product.price">
+              <p class="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                {{ product.formatted_effective_price || formatPrice(product.effective_price) }}
+              </p>
+              <p class="text-xs text-gray-400 line-through">
+                {{ product.formatted_price || formatPrice(product.price) }}
+              </p>
+            </template>
+            <p v-else class="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+              {{ product.formatted_price || formatPrice(typeof product.price === 'string' ? parseFloat(product.price) : product.price) }}
+            </p>
+          </div>
           <a
             v-if="settings.show_cart && product.type === 'quote'"
             :href="`/product/${product.slug}`"

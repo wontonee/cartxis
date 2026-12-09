@@ -243,6 +243,20 @@ class BlockRegistry
         ]);
 
         $this->register([
+            'type'     => 'brands_grid',
+            'label'    => 'Brands Grid',
+            'icon'     => 'award',
+            'category' => 'commerce',
+            'defaults' => [
+                'columns' => 4,
+                'limit' => 12,
+                'featured_only' => false,
+                'with_products_only' => true,
+                'show_count' => true,
+            ],
+        ]);
+
+        $this->register([
             'type'     => 'testimonials',
             'label'    => 'Testimonials',
             'icon'     => 'message-square',

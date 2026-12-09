@@ -28,6 +28,7 @@ A complete REST API reference for Cartxis mobile app integration.
    - [Currency API](#currency-api)
    - [Product AI API](#product-ai-api)
    - [API Sync](#api-sync)
+   - [Storefront Shop API](#storefront-shop-api-apishop)
 7. [Feature Flags](#feature-flags)
 8. [Data Models](#data-models)
 9. [SDK Integration](#sdk-integration)
@@ -1984,6 +1985,91 @@ curl -X POST http://localhost:8000/api/v1/cart/add \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{"product_id":5,"quantity":2}'
 ```
+
+---
+
+## Storefront Shop API (`/api/shop`)
+
+Public, throttle-limited endpoints used by UI Editor blocks and themes. These are **not** the mobile `/api/v1` routes.
+
+### Product card fields
+
+All product list endpoints below return the same card shape:
+
+| Field | Description |
+|-------|-------------|
+| `id`, `name`, `slug`, `type`, `price`, `thumbnail`, `formatted_price` | Base card |
+| `special_price`, `special_price_from`, `special_price_to` | Active catalogue special (null when window inactive) |
+| `effective_price`, `formatted_effective_price`, `discount_percent` | Best of special vs catalog/flash promotion |
+| `active_promotion` | `null` or `{ id, name, badge_text, badge_color, badge_bg_color, badge_position, show_countdown, seconds_remaining, ends_at }` |
+
+Pricing reuses `PromotionService::applyPromotionsToProducts()` (catalog rules **and** flash sales).
+
+```http
+GET /api/shop/products/featured?limit=8
+GET /api/shop/products/latest?limit=8
+GET /api/shop/products/on-sale?limit=8
+GET /api/shop/products/by-ids?ids=1,2,3
+```
+
+`on-sale` includes products with an **active** `special_price` window and/or products explicitly targeted by an active catalog/flash promotion. Unrestricted promotions do not dump the entire catalogue into this list.
+
+`products_grid` UI Editor sources: `featured` | `latest` | `on_sale` | manual (`product_ids`).
+
+### Active campaign (announce bar)
+
+```http
+GET /api/shop/campaign
+```
+
+```json
+{
+  "data": {
+    "title": "Year-End Flash Sale",
+    "subtitle": "…",
+    "cta_label": "Shop sale",
+    "cta_url": "/products?on_sale=1",
+    "ends_at": "2026-12-31T23:59:59+00:00",
+    "discount_label": "50% OFF",
+    "promotion_id": 12,
+    "show_countdown": true,
+    "seconds_remaining": 123456
+  }
+}
+```
+
+Also shared on every storefront Inertia page as `activeCampaign` (and on the homepage as the same prop). Sourced from Marketing promotions: prefer active `flash_sale` with countdown/end date, else highest-priority `catalog_rule` with badge/countdown. Optional CTA overrides live in promotion `actions.cta_label` / `actions.cta_url`.
+
+### Homepage deal / offers / marquee
+
+```http
+GET /api/shop/homepage-campaign
+```
+
+```json
+{
+  "data": {
+    "deal_of_the_day": { /* product card + ends_at */ },
+    "offer_slots": [
+      { "title": "…", "subtitle": null, "href": "/products?on_sale=1", "label": null, "price_from": null, "image_url": null }
+    ],
+    "marquee_items": [
+      { "title": "Free shipping", "href": null, "label": null }
+    ],
+    "active_campaign": { /* same as /campaign */ }
+  }
+}
+```
+
+Maps CMS identifiers `homepage-deal`, `homepage-offer-1`, `homepage-offer-2`, `homepage-marquee` (theme-slug prefixed variants supported). Homepage Inertia props: `dealOfTheDay`, `offerSlots`, `marqueeItems`, `activeCampaign`.
+
+### Brands
+
+```http
+GET /api/shop/brands?limit=12&featured_only=0&with_products_only=1
+```
+
+Returns `{ id, name, slug, logo_url, products_count }`. UI Editor block: `brands_grid` / `useBrandsGrid`.
 
 ---
 

@@ -3,6 +3,18 @@ import axios from 'axios'
 import { useCurrency } from './useCurrency'
 import { useCartStore } from '@/Stores/cartStore'
 
+export interface GridProductPromotion {
+    id: number
+    name: string
+    badge_text?: string | null
+    badge_color?: string | null
+    badge_bg_color?: string | null
+    badge_position?: string | null
+    show_countdown?: boolean
+    seconds_remaining?: number | null
+    ends_at?: string | null
+}
+
 export interface GridProduct {
     id: number
     name: string
@@ -11,6 +23,13 @@ export interface GridProduct {
     price: number
     thumbnail: string | null
     formatted_price?: string
+    special_price?: number | null
+    special_price_from?: string | null
+    special_price_to?: string | null
+    effective_price?: number | null
+    discount_percent?: number
+    formatted_effective_price?: string
+    active_promotion?: GridProductPromotion | null
 }
 
 /**
@@ -41,6 +60,9 @@ export function useProductsGrid(
                 products.value = res.data.data ?? []
             } else if (source === 'latest') {
                 const res = await axios.get('/api/shop/products/latest', { params: { limit } })
+                products.value = res.data.data ?? []
+            } else if (source === 'on_sale') {
+                const res = await axios.get('/api/shop/products/on-sale', { params: { limit } })
                 products.value = res.data.data ?? []
             } else {
                 // manual: explicit product IDs

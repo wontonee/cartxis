@@ -36,6 +36,19 @@ function toggleProduct(id: number) {
 <template>
   <div class="p-4 space-y-4">
     <div>
+      <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Product Source</label>
+      <select
+        class="uie-input"
+        :value="(settings.source as string) || 'manual'"
+        @change="update('source', ($event.target as HTMLSelectElement).value)"
+      >
+        <option value="featured">Featured</option>
+        <option value="latest">Latest</option>
+        <option value="on_sale">On sale</option>
+        <option value="manual">Manual selection</option>
+      </select>
+    </div>
+    <div v-if="((settings.source as string) || 'manual') === 'manual'">
       <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Search & Select Products</label>
       <div class="flex gap-2 mb-2">
         <input v-model="search" type="text" placeholder="Search products…" class="uie-input flex-1" @keydown.enter.prevent="doSearch" />
