@@ -5,6 +5,7 @@ namespace Cartxis\Product\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Brand extends Model
@@ -43,7 +44,7 @@ class Brand extends Model
             if (empty($brand->slug)) {
                 $brand->slug = Str::slug($brand->name);
             }
-            
+
             // Auto-set sort_order if not provided
             if (empty($brand->sort_order)) {
                 $brand->sort_order = (static::max('sort_order') ?? 0) + 1;
@@ -87,13 +88,14 @@ class Brand extends Model
      */
     public function scopeSearch($query, $search)
     {
-        if (!empty($search)) {
+        if (! empty($search)) {
             return $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('slug', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
+
         return $query;
     }
 
@@ -111,5 +113,21 @@ class Brand extends Model
     public function getProductsCountAttribute(): int
     {
         return $this->products()->count();
+    }
+
+    /**
+     * Public URL for the brand logo.
+     */
+    public function getLogoUrlAttribute(): ?string
+    {
+        if (! is_string($this->logo) || $this->logo === '') {
+            return null;
+        }
+
+        if (filter_var($this->logo, FILTER_VALIDATE_URL)) {
+            return $this->logo;
+        }
+
+        return Storage::disk('public')->url($this->logo);
     }
 }

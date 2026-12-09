@@ -13,6 +13,7 @@
 
         "composables/useAdminI18n": "resources/js/composables/useAdminI18n.ts",
         "composables/useAppearance": "resources/js/composables/useAppearance.ts",
+        "composables/useBrandsGrid": "resources/js/composables/useBrandsGrid.ts",
         "composables/useCart": "resources/js/composables/useCart.ts",
         "composables/useCategoriesGrid": "resources/js/composables/useCategoriesGrid.ts",
         "composables/useCurrency": "resources/js/composables/useCurrency.ts",

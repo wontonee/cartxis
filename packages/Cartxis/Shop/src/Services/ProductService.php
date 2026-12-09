@@ -2,8 +2,12 @@
 
 namespace Cartxis\Shop\Services;
 
+use Cartxis\Product\Models\Brand;
+use Cartxis\Product\Models\Product;
 use Cartxis\Shop\Contracts\ProductRepositoryInterface;
-use Cartxis\Shop\Services\ShopService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ProductService extends ShopService
 {
@@ -14,8 +18,6 @@ class ProductService extends ShopService
 
     /**
      * Create a new service instance.
-     *
-     * @param ProductRepositoryInterface $productRepository
      */
     public function __construct(ProductRepositoryInterface $productRepository)
     {
@@ -25,8 +27,8 @@ class ProductService extends ShopService
     /**
      * Get product by slug.
      *
-     * @param string $slug
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @param  string  $slug
+     * @return Model|null
      */
     public function getProductBySlug($slug)
     {
@@ -42,8 +44,8 @@ class ProductService extends ShopService
     /**
      * Get product with reviews.
      *
-     * @param int $id
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @param  int  $id
+     * @return Model|null
      */
     public function getProductWithReviews($id)
     {
@@ -57,9 +59,9 @@ class ProductService extends ShopService
     /**
      * Get related products.
      *
-     * @param int $productId
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param  int  $productId
+     * @param  int  $limit
+     * @return Collection
      */
     public function getRelatedProducts($productId, $limit = 4)
     {
@@ -75,15 +77,15 @@ class ProductService extends ShopService
     /**
      * Search products.
      *
-     * @param string $query
-     * @param int $perPage
+     * @param  string  $query
+     * @param  int  $perPage
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public function searchProducts($query, $perPage = null)
     {
         try {
             $perPage = $perPage ?? config('shop.listing.products_per_page', 12);
-            
+
             return $this->productRepository->search($query, $perPage);
         } catch (\Exception $e) {
             $this->handleException($e, "Error searching products: {$query}");
@@ -93,15 +95,14 @@ class ProductService extends ShopService
     /**
      * Get products by category.
      *
-     * @param int $categoryId
-     * @param array $filters
+     * @param  int  $categoryId
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public function getProductsByCategory($categoryId, array $filters = [])
     {
         try {
             $perPage = $filters['per_page'] ?? config('shop.listing.products_per_page', 12);
-            
+
             return $this->productRepository->getByCategory($categoryId, $perPage);
         } catch (\Exception $e) {
             $this->handleException($e, "Error fetching products for category: {$categoryId}");
@@ -111,60 +112,59 @@ class ProductService extends ShopService
     /**
      * Get all products with pagination and filters.
      *
-     * @param int $perPage
-     * @param string $sort
-     * @param array $filters
+     * @param  int  $perPage
+     * @param  string  $sort
+     * @param  array  $filters
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public function getAllProducts($perPage = 12, $sort = 'newest', $filters = [])
     {
         try {
             // Use the Product model directly to start the query
-            $query = \Cartxis\Product\Models\Product::query()
+            $query = Product::query()
                 ->availableForCatalog();
 
             // Filter by category
-            if (!empty($filters['category'])) {
-                $query->whereHas('categories', function($q) use ($filters) {
+            if (! empty($filters['category'])) {
+                $query->whereHas('categories', function ($q) use ($filters) {
                     $q->where('slug', $filters['category']);
                 });
             }
 
             // Filter by brand
-            if (!empty($filters['brand'])) {
-                $brand = \Cartxis\Product\Models\Brand::where('slug', $filters['brand'])->first();
+            if (! empty($filters['brand'])) {
+                $brand = Brand::where('slug', $filters['brand'])->first();
                 if ($brand) {
                     $query->where('brand_id', $brand->id);
                 }
             }
 
             // Filter by search
-            if (!empty($filters['search'])) {
+            if (! empty($filters['search'])) {
                 $searchTerm = $filters['search'];
-                $query->where(function($q) use ($searchTerm) {
+                $query->where(function ($q) use ($searchTerm) {
                     $q->where('name', 'like', "%{$searchTerm}%")
-                      ->orWhere('description', 'like', "%{$searchTerm}%")
-                      ->orWhere('sku', 'like', "%{$searchTerm}%");
+                        ->orWhere('description', 'like', "%{$searchTerm}%")
+                        ->orWhere('sku', 'like', "%{$searchTerm}%");
                 });
             }
 
             // Filter by price range
-            if (!empty($filters['price_min'])) {
+            if (! empty($filters['price_min'])) {
                 $query->where('price', '>=', $filters['price_min']);
             }
-            if (!empty($filters['price_max'])) {
+            if (! empty($filters['price_max'])) {
                 $query->where('price', '<=', $filters['price_max']);
             }
 
             // Filter by stock
-            if (!empty($filters['in_stock'])) {
+            if (! empty($filters['in_stock'])) {
                 $query->inStock();
             }
 
-            // Filter by on-sale (special_price set and lower than regular price)
-            if (!empty($filters['on_sale'])) {
-                $query->whereNotNull('special_price')
-                      ->whereColumn('special_price', '<', 'price');
+            // Filter by on-sale (active special_price window)
+            if (! empty($filters['on_sale'])) {
+                $query->activeSpecialPrice();
             }
 
             // Apply sorting
@@ -181,11 +181,11 @@ class ProductService extends ShopService
                 case 'rating':
                     // Rating is a computed attribute from reviews, so we need to use a subquery
                     $query->withAvg('approvedReviews as rating_avg', 'rating')
-                          ->orderByDesc('rating_avg');
+                        ->orderByDesc('rating_avg');
                     break;
                 case 'featured':
                     $query->orderBy('featured', 'desc')
-                          ->orderBy('created_at', 'desc');
+                        ->orderBy('created_at', 'desc');
                     break;
                 case 'newest':
                 default:
@@ -195,16 +195,17 @@ class ProductService extends ShopService
 
             return $query->paginate($perPage);
         } catch (\Exception $e) {
-            $this->handleException($e, "Error fetching all products");
+            $this->handleException($e, 'Error fetching all products');
+
             // Return empty paginator on error
-            return new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage);
+            return new LengthAwarePaginator([], 0, $perPage);
         }
     }
 
     /**
      * Clear product cache.
      *
-     * @param string|null $slug
+     * @param  string|null  $slug
      * @return void
      */
     public function clearCache($slug = null)

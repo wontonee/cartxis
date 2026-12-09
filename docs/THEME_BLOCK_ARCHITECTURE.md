@@ -54,11 +54,18 @@ When rendering a block of type e.g. `products_grid`, the resolver:
 ```
 
 **Type → filename mapping** (handled by `toPascal()` in UIBlockRenderer):
-- `products_grid` → `ProductsGridBlock.vue`
+- `products_grid` → `ProductsGridBlock.vue` (sources: `featured` | `latest` | `on_sale` | manual ids; cards include `special_price`, `effective_price`, `discount_percent`, `active_promotion`)
 - `categories_grid` → `CategoriesGridBlock.vue`
+- `brands_grid` → `BrandsGridBlock.vue` (`GET /api/shop/brands`)
 - `heading` → `HeadingBlock.vue`
 - `text` → `TextBlock.vue`
 - etc.
+
+**Storefront sale / campaign data (no theme hardcoding):**
+- Product grids: `/api/shop/products/{featured,latest,on-sale,by-ids}` via `useProductsGrid`
+- Sitewide announce campaign: Inertia `activeCampaign` + `GET /api/shop/campaign`
+- Homepage deal / offers / marquee: Home props `dealOfTheDay`, `offerSlots`, `marqueeItems` or `GET /api/shop/homepage-campaign`
+- See [API_REFERENCE.md](./API_REFERENCE.md#storefront-shop-api-apishop)
 
 ---
 

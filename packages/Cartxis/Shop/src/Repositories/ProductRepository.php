@@ -2,8 +2,11 @@
 
 namespace Cartxis\Shop\Repositories;
 
-use Cartxis\Shop\Contracts\ProductRepositoryInterface;
 use Cartxis\Product\Models\Product;
+use Cartxis\Shop\Contracts\ProductRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 class ProductRepository extends ShopRepository implements ProductRepositoryInterface
 {
@@ -20,8 +23,8 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Get featured products.
      *
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param  int  $limit
+     * @return Collection
      */
     public function getFeaturedProducts($limit = 12)
     {
@@ -36,8 +39,8 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Get new products.
      *
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param  int  $limit
+     * @return Collection
      */
     public function getNewProducts($limit = 12)
     {
@@ -50,15 +53,52 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     }
 
     /**
-     * Get products currently on sale.
+     * Get products currently on sale (active special-price window).
      */
     public function getOnSaleProducts($limit = 12)
     {
         return $this->model
             ->availableForCatalog()
-            ->whereNotNull('special_price')
-            ->whereColumn('special_price', '<', 'price')
+            ->activeSpecialPrice()
             ->with(['images', 'mainImage', 'categories'])
+            ->orderByDesc('updated_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Products for the storefront on-sale grid: active special price and/or
+     * products explicitly targeted by an active catalog/flash promotion.
+     *
+     * Unrestricted promotions (apply to all products) do not dump the whole
+     * catalog into this list — only special-price products and targeted ones.
+     *
+     * @param  array<int, int>  $promotionProductIds
+     * @param  array<int, int>  $promotionCategoryIds
+     */
+    public function getStorefrontOnSaleProducts(
+        $limit = 12,
+        array $promotionProductIds = [],
+        array $promotionCategoryIds = []
+    ) {
+        $limit = max(1, (int) $limit);
+
+        return $this->model
+            ->availableForCatalog()
+            ->with(['images', 'mainImage', 'categories'])
+            ->where(function ($query) use ($promotionProductIds, $promotionCategoryIds) {
+                $query->activeSpecialPrice();
+
+                if ($promotionProductIds !== []) {
+                    $query->orWhereIn('id', $promotionProductIds);
+                }
+
+                if ($promotionCategoryIds !== []) {
+                    $query->orWhereHas('categories', function ($categoryQuery) use ($promotionCategoryIds) {
+                        $categoryQuery->whereIn('category_id', $promotionCategoryIds);
+                    });
+                }
+            })
             ->orderByDesc('updated_at')
             ->limit($limit)
             ->get();
@@ -121,8 +161,8 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Find product by slug.
      *
-     * @param string $slug
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @param  string  $slug
+     * @return Model|null
      */
     public function findBySlug($slug)
     {
@@ -138,9 +178,9 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Get products by category.
      *
-     * @param int $categoryId
-     * @param int $perPage
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @param  int  $categoryId
+     * @param  int  $perPage
+     * @return LengthAwarePaginator
      */
     public function getByCategory($categoryId, $perPage = 12)
     {
@@ -155,9 +195,9 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Search products.
      *
-     * @param string $query
-     * @param int $perPage
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @param  string  $query
+     * @param  int  $perPage
+     * @return LengthAwarePaginator
      */
     public function search($query, $perPage = 12)
     {
@@ -165,8 +205,8 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
             ->availableForCatalog()
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%")
-                  ->orWhere('sku', 'like', "%{$query}%");
+                    ->orWhere('description', 'like', "%{$query}%")
+                    ->orWhere('sku', 'like', "%{$query}%");
             })
             ->paginate($perPage);
     }
@@ -174,15 +214,15 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Get related products.
      *
-     * @param int $productId
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param  int  $productId
+     * @param  int  $limit
+     * @return Collection
      */
     public function getRelatedProducts($productId, $limit = 4)
     {
         $product = $this->find($productId);
 
-        if (!$product) {
+        if (! $product) {
             return collect([]);
         }
 
@@ -202,15 +242,15 @@ class ProductRepository extends ShopRepository implements ProductRepositoryInter
     /**
      * Get product with reviews.
      *
-     * @param int $id
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @param  int  $id
+     * @return Model|null
      */
     public function getWithReviews($id)
     {
         return $this->model
             ->with(['reviews' => function ($query) {
                 $query->where('status', 'approved')
-                      ->orderBy('created_at', 'desc');
+                    ->orderBy('created_at', 'desc');
             }])
             ->find($id);
     }
