@@ -1,3 +1,11 @@
+# 1.0.25 — Product create/edit validation UX
+
+Fixes admin product create and edit forms so validation errors switch to the right tab and focus the invalid field, instead of relying on a generic JS alert. Inventory tracker validation feedback is improved on the same screens.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`.
+
+---
+
 # 1.0.24 — Storefront sale pricing, campaigns, and brands APIs
 
 Themes can drive announce bars, deal-of-day, on-sale grids, and brand strips from Marketing promotions and product `special_price` without hardcoding sale data.
