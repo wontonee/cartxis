@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { router, Link, Head } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import ConfirmDeleteModal from '@/components/Admin/ConfirmDeleteModal.vue';
@@ -10,6 +10,7 @@ import TranslationEditor from '@/components/Admin/TranslationEditor.vue';
 import * as productRoutes from '@/routes/admin/catalog/products';
 import axios from '@/lib/axios';
 import { useCurrency } from '@/composables/useCurrency';
+import { focusFormValidationError, productFormFieldTabs } from '@/composables/useFormValidationFocus';
 
 interface Category {
   id: number;
@@ -173,6 +174,22 @@ const currencySymbol = computed(() => props.currency?.symbol || getSymbol());
 
 // Active tab
 const activeTab = ref<'general' | 'images' | 'attributes' | 'inventory' | 'seo' | 'downloads'>('general');
+
+const focusFirstProductError = (errors: Record<string, unknown>) => {
+  focusFormValidationError(errors, {
+    activeTab,
+    fieldTabs: productFormFieldTabs,
+  });
+};
+
+watch(
+  () => props.errors,
+  (errors) => {
+    if (errors && Object.keys(errors).length > 0) {
+      focusFirstProductError(errors);
+    }
+  },
+);
 
 // Images for upload
 const images = ref<File[]>([]);
@@ -673,7 +690,11 @@ const submitForm = () => {
     translations: translationForm.value,
   };
   
-  router.put(productRoutes.update({ product: props.product.id }), formData);
+  router.put(productRoutes.update({ product: props.product.id }), formData, {
+    onError: (errors) => {
+      focusFirstProductError(errors as Record<string, unknown>);
+    },
+  });
 };
 
 // Handle stock adjustment (save immediately)
@@ -854,6 +875,7 @@ const deleteProduct = () => {
                   </label>
                   <input
                     id="name"
+                    name="name"
                     v-model="form.name"
                     @input="generateSlug"
                     type="text"
@@ -871,6 +893,7 @@ const deleteProduct = () => {
                   </label>
                   <input
                     id="slug"
+                    name="slug"
                     v-model="form.slug"
                     type="text"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -888,6 +911,7 @@ const deleteProduct = () => {
                   </label>
                   <input
                     id="sku"
+                    name="sku"
                     v-model="form.sku"
                     type="text"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -904,6 +928,7 @@ const deleteProduct = () => {
                   </label>
                   <select
                     id="type"
+                    name="type"
                     v-model="form.type"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     :class="{ 'border-red-500': errors?.type }"
@@ -926,9 +951,10 @@ const deleteProduct = () => {
 
                 <!-- Brand -->
                 <div>
-                  <label for="brand" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Brand</label>
+                  <label for="brand_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Brand</label>
                   <select
-                    id="brand"
+                    id="brand_id"
+                    name="brand_id"
                     v-model="form.brand_id"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   >
@@ -1124,16 +1150,18 @@ const deleteProduct = () => {
 
               <!-- Inventory Tab -->
               <div v-show="activeTab === 'inventory'" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-                <InventoryTracker
-                  :product-id="product.id"
-                  :current-stock="product.quantity"
-                  :min-quantity="1"
-                  :notify-stock-qty="5"
-                  :manage-stock="product.manage_stock"
-                  :warehouses="[]"
-                  :adjustment-history="adjustmentHistory || []"
-                  @update:stock="handleStockAdjustment"
-                />
+                <div data-field="quantity" tabindex="-1">
+                  <InventoryTracker
+                    :product-id="product.id"
+                    :current-stock="product.quantity"
+                    :min-quantity="1"
+                    :notify-stock-qty="5"
+                    :manage-stock="product.manage_stock"
+                    :warehouses="[]"
+                    :adjustment-history="adjustmentHistory || []"
+                    @update:stock="handleStockAdjustment"
+                  />
+                </div>
                 
                 <!-- Pricing Section (moved from old inventory tab) -->
                 <div class="mt-6 space-y-6">
@@ -1157,6 +1185,7 @@ const deleteProduct = () => {
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
                         <input
                           id="price"
+                          name="price"
                           v-model="form.price"
                           type="number"
                           step="0.01"
@@ -1175,6 +1204,7 @@ const deleteProduct = () => {
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
                         <input
                           id="cost"
+                          name="cost"
                           v-model="form.cost"
                           type="number"
                           step="0.01"
@@ -1189,6 +1219,7 @@ const deleteProduct = () => {
                       </label>
                       <select
                         id="tax_class_id"
+                        name="tax_class_id"
                         v-model="form.tax_class_id"
                         class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       >
@@ -1220,6 +1251,7 @@ const deleteProduct = () => {
                           <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
                           <input
                             id="special_price"
+                            name="special_price"
                             v-model="form.special_price"
                             type="number"
                             step="0.01"
@@ -1234,6 +1266,7 @@ const deleteProduct = () => {
                         </label>
                         <input
                           id="special_price_from"
+                          name="special_price_from"
                           v-model="form.special_price_from"
                           type="date"
                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1246,6 +1279,7 @@ const deleteProduct = () => {
                         </label>
                         <input
                           id="special_price_to"
+                          name="special_price_to"
                           v-model="form.special_price_to"
                           type="date"
                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1263,6 +1297,7 @@ const deleteProduct = () => {
                       </label>
                       <input
                         id="weight"
+                        name="weight"
                         v-model="form.weight"
                         type="number"
                         step="0.01"
@@ -1337,6 +1372,7 @@ const deleteProduct = () => {
                   </label>
                   <input
                     id="meta_title"
+                    name="meta_title"
                     v-model="form.meta_title"
                     type="text"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1351,6 +1387,7 @@ const deleteProduct = () => {
                   </label>
                   <textarea
                     id="meta_description"
+                    name="meta_description"
                     v-model="form.meta_description"
                     rows="3"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1365,6 +1402,7 @@ const deleteProduct = () => {
                   </label>
                   <input
                     id="meta_keywords"
+                    name="meta_keywords"
                     v-model="form.meta_keywords"
                     type="text"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1375,7 +1413,7 @@ const deleteProduct = () => {
               </div>
 
               <!-- Attributes Tab -->
-              <div v-show="activeTab === 'attributes'" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 space-y-6">
+              <div v-show="activeTab === 'attributes'" data-field="attribute_values" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 space-y-6">
                 <div class="mb-6">
                   <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Product Attributes</h3>
                   <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Add and specify product characteristics and specifications</p>
@@ -1559,6 +1597,7 @@ const deleteProduct = () => {
               </label>
               <select
                 id="status"
+                name="status"
                 v-model="form.status"
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
@@ -1574,6 +1613,7 @@ const deleteProduct = () => {
               </label>
               <select
                 id="visibility"
+                name="visibility"
                 v-model="form.visibility"
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
@@ -1610,7 +1650,7 @@ const deleteProduct = () => {
           </div>
 
           <!-- Categories Card -->
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div data-field="category_ids" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
             <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Categories</h3>
             <div class="space-y-2 max-h-64 overflow-y-auto">
               <label

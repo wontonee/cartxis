@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { router, Link, Head } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import TiptapEditor from '@/components/Admin/TiptapEditor.vue';
@@ -7,6 +7,7 @@ import ImageUploader from '@/components/Admin/ImageUploader.vue';
 import * as productRoutes from '@/routes/admin/catalog/products';
 import axios from '@/lib/axios';
 import { useCurrency } from '@/composables/useCurrency';
+import { focusFormValidationError, productFormFieldTabs } from '@/composables/useFormValidationFocus';
 
 interface Category {
   id: number;
@@ -72,7 +73,23 @@ interface PriceComparisonResponse {
 }
 
 // Active tab
-const activeTab = ref<'general' | 'images' | 'attributes' | 'inventory' | 'seo'>('general');
+const activeTab = ref<'general' | 'images' | 'attributes' | 'inventory' | 'downloads' | 'seo'>('general');
+
+const focusFirstProductError = (errors: Record<string, unknown>) => {
+  focusFormValidationError(errors, {
+    activeTab,
+    fieldTabs: productFormFieldTabs,
+  });
+};
+
+watch(
+  () => props.errors,
+  (errors) => {
+    if (errors && Object.keys(errors).length > 0) {
+      focusFirstProductError(errors);
+    }
+  },
+);
 
 const showPriceComparisonModal = ref(false);
 const isComparingPrice = ref(false);
@@ -318,12 +335,7 @@ const submit = () => {
       // Success message will be shown via toast
     },
     onError: (errors) => {
-      // Scroll to first error
-      const firstErrorField = Object.keys(errors)[0];
-      const element = document.querySelector(`[name="${firstErrorField}"]`);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      focusFirstProductError(errors as Record<string, unknown>);
     },
   });
 };
@@ -413,7 +425,7 @@ const saveDraft = () => {
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Product Name <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.name" type="text" @input="generateSlug" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.name }" placeholder="Enter product name" />
+                  <input name="name" v-model="form.name" type="text" @input="generateSlug" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.name }" placeholder="Enter product name" />
                   <p v-if="errors?.name" class="mt-1 text-sm text-red-600">{{ errors.name }}</p>
                 </div>
 
@@ -422,7 +434,7 @@ const saveDraft = () => {
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Slug <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.slug" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.slug }" placeholder="product-slug" />
+                  <input name="slug" v-model="form.slug" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.slug }" placeholder="product-slug" />
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">URL-friendly version of the product name</p>
                   <p v-if="errors?.slug" class="mt-1 text-sm text-red-600">{{ errors.slug }}</p>
                 </div>
@@ -432,7 +444,7 @@ const saveDraft = () => {
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     SKU <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.sku" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.sku }" placeholder="PROD-001" />
+                  <input name="sku" v-model="form.sku" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.sku }" placeholder="PROD-001" />
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Stock Keeping Unit - Unique product identifier</p>
                   <p v-if="errors?.sku" class="mt-1 text-sm text-red-600">{{ errors.sku }}</p>
                 </div>
@@ -442,7 +454,7 @@ const saveDraft = () => {
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Product Type <span class="text-red-500">*</span>
                   </label>
-                  <select v-model="form.type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.type }">
+                  <select name="type" v-model="form.type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.type }">
                     <option value="simple">Simple Product</option>
                     <option value="configurable">Configurable Product (Variants)</option>
                     <option value="virtual">Virtual Product (No Shipping)</option>
@@ -462,7 +474,7 @@ const saveDraft = () => {
                 <!-- Brand -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Brand</label>
-                  <select v-model="form.brand_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  <select name="brand_id" v-model="form.brand_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option :value="null">Select Brand</option>
                     <option v-for="brand in brands" :key="brand.id" :value="brand.id">
                       {{ brand.name }}
@@ -474,14 +486,18 @@ const saveDraft = () => {
                 <!-- Short Description -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Short Description</label>
-                  <TiptapEditor v-model="form.short_description" placeholder="Brief product description" />
+                  <div data-field="short_description">
+                    <TiptapEditor v-model="form.short_description" placeholder="Brief product description" />
+                  </div>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Displayed in product listings</p>
                 </div>
 
                 <!-- Full Description -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Full Description</label>
-                  <TiptapEditor v-model="form.description" placeholder="Detailed product description with formatting..." />
+                  <div data-field="description">
+                    <TiptapEditor v-model="form.description" placeholder="Detailed product description with formatting..." />
+                  </div>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Complete product details and specifications</p>
                 </div>
               </div>
@@ -495,7 +511,7 @@ const saveDraft = () => {
             </div>
 
             <!-- Attributes Tab -->
-            <div v-show="activeTab === 'attributes'" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div v-show="activeTab === 'attributes'" data-field="attribute_values" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <div class="mb-6">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Product Attributes</h3>
                 <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Add and specify product characteristics and specifications</p>
@@ -686,7 +702,7 @@ const saveDraft = () => {
                   </label>
                   <div class="relative">
                     <span class="absolute left-3 top-2 text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
-                    <input v-model="form.price" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.price }" placeholder="0.00" />
+                    <input id="price" name="price" v-model="form.price" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.price }" placeholder="0.00" />
                   </div>
                   <p v-if="errors?.price" class="mt-1 text-sm text-red-600">{{ errors.price }}</p>
                 </div>
@@ -696,7 +712,7 @@ const saveDraft = () => {
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Cost</label>
                   <div class="relative">
                     <span class="absolute left-3 top-2 text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
-                    <input v-model="form.cost" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" />
+                    <input id="cost" name="cost" v-model="form.cost" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" />
                   </div>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Cost per unit (for profit calculation)</p>
                 </div>
@@ -705,6 +721,8 @@ const saveDraft = () => {
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tax Class</label>
                   <select
+                    id="tax_class_id"
+                    name="tax_class_id"
                     v-model="form.tax_class_id"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   >
@@ -732,7 +750,7 @@ const saveDraft = () => {
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Special Price</label>
                     <div class="relative">
                       <span class="absolute left-3 top-2 text-gray-500 dark:text-gray-400">{{ currencySymbol }}</span>
-                      <input v-model="form.special_price" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" />
+                      <input id="special_price" name="special_price" v-model="form.special_price" type="number" step="0.01" class="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" />
                     </div>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Sale price (optional)</p>
                   </div>
@@ -740,13 +758,13 @@ const saveDraft = () => {
                   <!-- From Date -->
                   <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">From Date</label>
-                    <input v-model="form.special_price_from" type="date" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                    <input id="special_price_from" name="special_price_from" v-model="form.special_price_from" type="date" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
                   </div>
 
                   <!-- To Date -->
                   <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">To Date</label>
-                    <input v-model="form.special_price_to" type="date" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                    <input id="special_price_to" name="special_price_to" v-model="form.special_price_to" type="date" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
                   </div>
                 </div>
               </div>
@@ -759,7 +777,7 @@ const saveDraft = () => {
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Quantity <span class="text-red-500">*</span>
                     </label>
-                    <input v-model="form.quantity" type="number" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.quantity }" placeholder="0" />
+                    <input id="quantity" name="quantity" v-model="form.quantity" type="number" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :class="{ 'border-red-500': errors?.quantity }" placeholder="0" />
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Available stock quantity</p>
                     <p v-if="errors?.quantity" class="mt-1 text-sm text-red-600">{{ errors.quantity }}</p>
                   </div>
@@ -768,6 +786,8 @@ const saveDraft = () => {
                   <div v-if="form.type === 'simple' || form.type === 'configurable'">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Weight (kg)</label>
                     <input 
+                      id="weight"
+                      name="weight"
                       v-model="form.weight" 
                       type="text" 
                       class="w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white dark:border-gray-600"
@@ -834,21 +854,21 @@ const saveDraft = () => {
                 <!-- Meta Title -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Meta Title</label>
-                  <input v-model="form.meta_title" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Product Name | Your Store" />
+                  <input id="meta_title" name="meta_title" v-model="form.meta_title" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Product Name | Your Store" />
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Recommended: 50-60 characters</p>
                 </div>
 
                 <!-- Meta Description -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Meta Description</label>
-                  <textarea v-model="form.meta_description" rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Brief description for search engines"></textarea>
+                  <textarea id="meta_description" name="meta_description" v-model="form.meta_description" rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Brief description for search engines"></textarea>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Recommended: 150-160 characters</p>
                 </div>
 
                 <!-- Meta Keywords -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Meta Keywords</label>
-                  <input v-model="form.meta_keywords" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="keyword1, keyword2, keyword3" />
+                  <input id="meta_keywords" name="meta_keywords" v-model="form.meta_keywords" type="text" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="keyword1, keyword2, keyword3" />
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Comma-separated keywords</p>
                 </div>
               </div>
@@ -865,7 +885,7 @@ const saveDraft = () => {
                 <!-- Status -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
-                  <select v-model="form.status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  <select id="status" name="status" v-model="form.status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="enabled">Enabled</option>
                     <option value="disabled">Disabled</option>
                   </select>
@@ -874,7 +894,7 @@ const saveDraft = () => {
                 <!-- Visibility -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Visibility</label>
-                  <select v-model="form.visibility" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  <select id="visibility" name="visibility" v-model="form.visibility" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="both">Catalog & Search</option>
                     <option value="catalog">Catalog Only</option>
                     <option value="search">Search Only</option>
@@ -884,13 +904,13 @@ const saveDraft = () => {
 
                 <!-- Featured -->
                 <div class="flex items-center">
-                  <input v-model="form.featured" type="checkbox" id="featured" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700" />
+                  <input v-model="form.featured" type="checkbox" id="featured" name="featured" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700" />
                   <label for="featured" class="ml-2 block text-sm text-gray-900 dark:text-gray-300">Featured Product</label>
                 </div>
 
                 <!-- New -->
                 <div class="flex items-center">
-                  <input v-model="form.new" type="checkbox" id="new" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700" />
+                  <input v-model="form.new" type="checkbox" id="new" name="new" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700" />
                   <label for="new" class="ml-2 block text-sm text-gray-900 dark:text-gray-300">Mark as New</label>
                 </div>
               </div>
@@ -899,7 +919,7 @@ const saveDraft = () => {
             </div>
 
             <!-- Categories Card -->
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div data-field="category_ids" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
               <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Categories</h3>
 
               <div v-if="errors?.category_ids" class="mb-4 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-md">
