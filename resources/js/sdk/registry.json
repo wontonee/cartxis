@@ -17,6 +17,7 @@
         "composables/useCart": "resources/js/composables/useCart.ts",
         "composables/useCategoriesGrid": "resources/js/composables/useCategoriesGrid.ts",
         "composables/useCurrency": "resources/js/composables/useCurrency.ts",
+        "composables/useFormValidationFocus": "resources/js/composables/useFormValidationFocus.ts",
         "composables/useInitials": "resources/js/composables/useInitials.ts",
         "composables/useProductsGrid": "resources/js/composables/useProductsGrid.ts",
         "composables/useStorefrontMenu": "resources/js/composables/useStorefrontMenu.ts",

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { router } from '@inertiajs/vue3';
 
 interface InventoryAdjustment {
   id?: number;
@@ -49,6 +48,7 @@ const newAdjustment = ref<InventoryAdjustment>({
 });
 
 const isSubmitting = ref(false);
+const errors = ref<{ quantity?: string; reason?: string }>({});
 
 // Computed
 const stockStatus = computed(() => {
@@ -83,6 +83,7 @@ const totalWarehouseStock = computed(() => {
 // Methods
 const openAdjustmentForm = () => {
   showAdjustmentForm.value = true;
+  errors.value = {};
   newAdjustment.value = {
     type: 'addition',
     quantity: 0,
@@ -91,14 +92,33 @@ const openAdjustmentForm = () => {
   };
 };
 
+const closeAdjustmentForm = () => {
+  showAdjustmentForm.value = false;
+  errors.value = {};
+};
+
+const clearFieldError = (field: 'quantity' | 'reason') => {
+  if (errors.value[field]) {
+    const next = { ...errors.value };
+    delete next[field];
+    errors.value = next;
+  }
+};
+
 const submitAdjustment = async () => {
+  const nextErrors: { quantity?: string; reason?: string } = {};
+
   if (newAdjustment.value.quantity <= 0) {
-    alert('Please enter a valid quantity');
-    return;
+    nextErrors.quantity = 'Please enter a valid quantity';
   }
 
   if (!newAdjustment.value.reason.trim()) {
-    alert('Please provide a reason for the adjustment');
+    nextErrors.reason = 'Please provide a reason for the adjustment';
+  }
+
+  errors.value = nextErrors;
+
+  if (Object.keys(nextErrors).length > 0) {
     return;
   }
 
@@ -120,8 +140,7 @@ const submitAdjustment = async () => {
     adjustment: newAdjustment.value,
   });
 
-  // Close form
-  showAdjustmentForm.value = false;
+  closeAdjustmentForm();
   isSubmitting.value = false;
 };
 
@@ -340,7 +359,7 @@ const formatDate = (date: string) => {
     <div
       v-if="showAdjustmentForm"
       class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 flex items-center justify-center z-50 transform transition-all"
-      @click.self="showAdjustmentForm = false"
+      @click.self="closeAdjustmentForm"
     >
       <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
         <div class="p-6">
@@ -367,9 +386,12 @@ const formatDate = (date: string) => {
                 v-model.number="newAdjustment.quantity"
                 type="number"
                 min="0"
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-3 py-2 border bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                :class="errors.quantity ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'"
+                @input="clearFieldError('quantity')"
               />
-              <p v-if="newAdjustment.type !== 'correction'" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <p v-if="errors.quantity" class="mt-1 text-sm text-red-600">{{ errors.quantity }}</p>
+              <p v-else-if="newAdjustment.type !== 'correction'" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 Current stock: {{ currentStock }} units
               </p>
             </div>
@@ -380,8 +402,11 @@ const formatDate = (date: string) => {
                 v-model="newAdjustment.reason"
                 type="text"
                 placeholder="e.g., New shipment, Damaged goods, Stock count"
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-3 py-2 border bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                :class="errors.reason ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'"
+                @input="clearFieldError('reason')"
               />
+              <p v-if="errors.reason" class="mt-1 text-sm text-red-600">{{ errors.reason }}</p>
             </div>
 
             <div>
@@ -404,7 +429,7 @@ const formatDate = (date: string) => {
               {{ isSubmitting ? 'Adjusting...' : 'Adjust Stock' }}
             </button>
             <button
-              @click="showAdjustmentForm = false"
+              @click="closeAdjustmentForm"
               :disabled="isSubmitting"
               class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer"
             >
