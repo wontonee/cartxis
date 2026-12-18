@@ -27,6 +27,7 @@ class StoreConfigurationController
                 'store_description' => (string) $this->settingService->get('store_description', ''),
                 'business_registration' => (string) $this->settingService->get('business_registration', ''),
                 'vat_number' => (string) $this->settingService->get('vat_number', ''),
+                'tax_label' => (string) $this->settingService->get('tax_label', 'Tax'),
                 'store_license' => (string) $this->settingService->get('store_license', ''),
                 
                 // Contact Information
@@ -92,6 +93,7 @@ class StoreConfigurationController
                 'store_description' => 'nullable|string',
                 'business_registration' => 'nullable|string|max:255',
                 'vat_number' => 'nullable|string|max:255',
+                'tax_label' => 'nullable|string|in:Tax,VAT,GST,Sales Tax',
                 'store_license' => 'nullable|string|max:255',
                 
                 // Contact Information

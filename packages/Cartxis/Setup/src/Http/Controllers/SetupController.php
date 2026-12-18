@@ -122,6 +122,12 @@ class SetupController extends Controller
             $this->settingService->set('contact_phone', $validated['contact_phone'] ?? '', 'string', 'general');
             $this->settingService->set('contact_address', $validated['store_address'] ?? '', 'string', 'general');
             $this->settingService->set('store_country', $validated['store_country'], 'string', 'general');
+            $this->settingService->set(
+                'tax_label',
+                $this->guessTaxLabel($validated['store_country']),
+                'string',
+                'store'
+            );
 
             $currencyCode = strtoupper($validated['currency']);
             $currencyMeta = $this->getCurrencyMetadata($currencyCode);
@@ -274,6 +280,29 @@ class SetupController extends Controller
 
         // Always 200 — API failures are invisible to the user
         return response()->json(['success' => true]);
+    }
+
+    private function guessTaxLabel(string $country): string
+    {
+        $gst = ['India', 'Australia', 'New Zealand', 'Singapore', 'Canada', 'Malaysia'];
+        $vat = [
+            'United Kingdom', 'Germany', 'France', 'Italy', 'Spain', 'Netherlands',
+            'Ireland', 'Belgium', 'Austria', 'Sweden', 'Denmark', 'Finland',
+            'Poland', 'Portugal', 'United Arab Emirates', 'Switzerland',
+        ];
+        $salesTax = ['United States', 'USA', 'United States of America'];
+
+        if (in_array($country, $gst, true)) {
+            return 'GST';
+        }
+        if (in_array($country, $vat, true)) {
+            return 'VAT';
+        }
+        if (in_array($country, $salesTax, true)) {
+            return 'Sales Tax';
+        }
+
+        return 'Tax';
     }
 
     private function getCurrencyMetadata(string $code): array

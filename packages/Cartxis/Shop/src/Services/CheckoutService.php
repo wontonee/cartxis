@@ -9,6 +9,7 @@ use Cartxis\Shop\Models\Address;
 use Cartxis\Product\Models\Product;
 use Cartxis\Cart\Support\CartTypeHelper;
 use Cartxis\Cart\Support\PurchaseQuantityRule;
+use Cartxis\Cart\Services\CartTaxCalculator;
 use Cartxis\Customer\Models\Customer;
 use Cartxis\Customer\Models\CustomerAddress;
 use Cartxis\Admin\Services\AdminNotificationService;
@@ -120,6 +121,11 @@ class CheckoutService extends ShopService
                 'user_agent' => request()->userAgent(),
             ]);
 
+            $taxCalculator = app(CartTaxCalculator::class);
+            $taxAddress = is_array($data['shipping_address'] ?? null)
+                ? $data['shipping_address']
+                : (is_array($data['billing_address'] ?? null) ? $data['billing_address'] : []);
+
             // Create order items
             foreach ($cartItems as $cartItem) {
                 // Handle both array and object cart items
@@ -131,6 +137,12 @@ class CheckoutService extends ShopService
                     $requiresShipping = array_key_exists('requires_shipping', $cartItem)
                         ? (bool) $cartItem['requires_shipping']
                         : ($product?->requiresShipping() ?? true);
+                    $lineForTax = [
+                        'product_id' => $cartItem['product_id'],
+                        'quantity' => (int) $cartItem['quantity'],
+                        'price' => $currentPrice,
+                    ];
+                    $lineTax = round($taxCalculator->calculateForItem($lineForTax, $taxAddress), 2);
 
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -143,7 +155,7 @@ class CheckoutService extends ShopService
                         'quantity' => $cartItem['quantity'],
                         'price' => $currentPrice,
                         'total' => $cartItem['quantity'] * $currentPrice,
-                        'tax_amount' => 0,
+                        'tax_amount' => $lineTax,
                         'discount_amount' => 0,
                         'options' => $cartItem['options'] ?? null,
                     ]);
@@ -151,6 +163,13 @@ class CheckoutService extends ShopService
                     // Legacy object-based cart items — always use current DB price
                     $currentPrice = (float) ($cartItem->product?->special_price ?? $cartItem->product?->price ?? $cartItem->price);
                     $product = $cartItem->product;
+                    $lineForTax = [
+                        'product_id' => $cartItem->product_id,
+                        'quantity' => (int) $cartItem->quantity,
+                        'price' => $currentPrice,
+                    ];
+                    $lineTax = round($taxCalculator->calculateForItem($lineForTax, $taxAddress), 2);
+
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $cartItem->product_id,
@@ -162,7 +181,7 @@ class CheckoutService extends ShopService
                         'quantity' => $cartItem->quantity,
                         'price' => $currentPrice,
                         'total' => $cartItem->quantity * $currentPrice,
-                        'tax_amount' => 0,
+                        'tax_amount' => $lineTax,
                         'discount_amount' => 0,
                         'options' => $cartItem->options ?? null,
                     ]);

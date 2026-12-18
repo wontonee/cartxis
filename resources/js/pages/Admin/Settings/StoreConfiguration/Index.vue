@@ -27,6 +27,7 @@ interface Props {
     store_description: string
     business_registration: string
     vat_number: string
+    tax_label: string
     store_license: string
     store_email: string
     support_email: string
@@ -62,6 +63,7 @@ const props = withDefaults(defineProps<Props>(), {
     store_description: '',
     business_registration: '',
     vat_number: '',
+    tax_label: 'Tax',
     store_license: '',
     store_email: '',
     support_email: '',
@@ -98,6 +100,7 @@ const form = useForm({
   store_description: props.settings.store_description || '',
   business_registration: props.settings.business_registration || '',
   vat_number: props.settings.vat_number || '',
+  tax_label: props.settings.tax_label || 'Tax',
   store_license: props.settings.store_license || '',
   store_email: props.settings.store_email || '',
   support_email: props.settings.support_email || '',
@@ -303,15 +306,35 @@ watch(() => form.store_email, (newEmail) => {
 
               <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-6 border-t border-gray-100 dark:border-gray-700">
                 <div>
+                  <label for="tax_label" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                    Tax Label
+                  </label>
+                  <select
+                    id="tax_label"
+                    v-model="form.tax_label"
+                    class="block w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow duration-200"
+                  >
+                    <option value="Tax">Tax</option>
+                    <option value="VAT">VAT</option>
+                    <option value="GST">GST</option>
+                    <option value="Sales Tax">Sales Tax</option>
+                  </select>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Shown on invoices and totals (e.g. VAT, GST)</p>
+                  <p v-if="form.errors.tax_label" class="mt-1 text-sm text-red-600">{{ form.errors.tax_label }}</p>
+                </div>
+
+                <div>
                   <label for="vat_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    VAT Number
+                    VAT / GSTIN / Tax ID
                   </label>
                   <input
                     id="vat_number"
                     v-model="form.vat_number"
                     type="text"
+                    placeholder="e.g. 22AAAAA0000A1Z5"
                     class="block w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow duration-200"
                   />
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Printed on invoices under your store details</p>
                   <p v-if="form.errors.vat_number" class="mt-1 text-sm text-red-600">{{ form.errors.vat_number }}</p>
                 </div>
 

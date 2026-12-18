@@ -7,6 +7,7 @@ use Cartxis\Sales\Models\Invoice;
 use Cartxis\Sales\Repositories\InvoiceRepository;
 use Cartxis\Sales\Services\InvoiceService;
 use Cartxis\Sales\Services\InvoicePdfService;
+use Cartxis\Sales\Services\StoreInvoiceBranding;
 use Illuminate\Http\Request;
 use Cartxis\Core\Models\Currency;
 use Inertia\Inertia;
@@ -19,14 +20,18 @@ class InvoiceController extends Controller
     protected InvoiceService $invoiceService;
     protected InvoicePdfService $pdfService;
 
+    protected StoreInvoiceBranding $branding;
+
     public function __construct(
         InvoiceRepository $invoiceRepository,
         InvoiceService $invoiceService,
-        InvoicePdfService $pdfService
+        InvoicePdfService $pdfService,
+        StoreInvoiceBranding $branding
     ) {
         $this->invoiceRepository = $invoiceRepository;
         $this->invoiceService = $invoiceService;
         $this->pdfService = $pdfService;
+        $this->branding = $branding;
     }
 
     /**
@@ -76,6 +81,7 @@ class InvoiceController extends Controller
         return Inertia::render('Admin/Sales/Invoices/Show', [
             'invoice' => $invoice,
             'invoiceData' => $invoiceData,
+            'taxLabel' => $this->branding->taxLabel(),
             'statuses' => [
                 ['value' => 'pending', 'label' => 'Pending'],
                 ['value' => 'sent', 'label' => 'Sent'],
@@ -243,8 +249,10 @@ class InvoiceController extends Controller
                 'due_date' => $invoice->due_date->format('F d, Y'),
                 'status' => strtoupper($invoice->status),
                 'total' => $this->formatCurrency($invoice->total),
-                'store_name' => config('app.name'),
+                'store_name' => $this->branding->storeName(),
                 'store_url' => config('app.url'),
+                'tax_label' => $this->branding->taxLabel(),
+                'vat_number' => $this->branding->vatNumber(),
                 'year' => date('Y'),
             ];
             
