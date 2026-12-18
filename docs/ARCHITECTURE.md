@@ -200,7 +200,7 @@ php artisan queue:work      # Supervisor in prod
 
 Upcoming work areas agents should respect:
 
-- iOS app, 2FA, multi-vendor, subscriptions, i18n, SEO, analytics, integration marketplace
+- iOS app, subscriptions, SEO, integration marketplace (2FA, i18n, multi-vendor/delivery extensions, and analytics dashboards are shipped)
 
 ## Related Docs
 

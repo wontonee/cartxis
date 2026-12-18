@@ -42,8 +42,16 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 - **Email Templates** — Customizable transactional email templates
 - **CMS & UI Editor** — Visual drag-and-drop page builder with 32+ block types, global regions, reusable saved blocks, brands grid, and sale/campaign product collections
 - **One-click Updates** — Apply core releases from Admin → System → Updates (cartxis.com API + GitHub Releases fallback); see [docs/UPDATES.md](docs/UPDATES.md)
-- **Reports** — Sales, customer, and inventory reporting
+- **Reports & Analytics** — Sales, product, and customer dashboards with charts (revenue trends, best sellers, RFM, LTV, geography)
 - **Maintenance Mode** — Built-in maintenance banner and system controls
+
+### 🧩 Commercial Extensions
+Sold separately and installed under `extension/` (not in the OSS zip). See [extension/README.md](extension/README.md).
+
+| Extension | Code | What it adds |
+|-----------|------|----------------|
+| **Multi-Vendor Marketplace** | `cartxis-multivendor` | Vendor portal, catalog scoping, commission splits, payouts |
+| **Delivery (quick commerce)** | `cartxis-delivery` | Delivery zones, ETA, rider assignment, ops board, customer tracking |
 
 ### 💳 Payment Gateways
 
@@ -595,11 +603,13 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 - [x] CMS — pages, content blocks, and visual page builder (UI Editor with 32+ block types, global regions, saved blocks, live preview)
 - [x] Media management
 - [x] Email templates (customizable transactional emails)
-- [x] Reports — sales, customer, and inventory
+- [x] Reports & advanced analytics dashboard — sales, product, and customer charts
 - [x] Flexible theme system
 - [x] Maintenance mode
 - [x] One-click core updates (Admin → System → Updates)
 - [x] Extensions system
+- [x] Multi-vendor marketplace (commercial extension: `cartxis-multivendor`)
+- [x] Delivery / quick-commerce shipping (commercial extension: `cartxis-delivery`)
 - [x] Backup and cache management
 - [x] Tax management (classes, rates, rules, zones)
 - [x] Shipping methods and delivery settings
@@ -616,10 +626,8 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 
 ### 🔜 Upcoming
 - [ ] iOS mobile app
-- [ ] Multi-vendor marketplace
 - [ ] Subscription products
 - [ ] Advanced SEO tools
-- [ ] Advanced analytics dashboard
 - [ ] Integration marketplace
 
 ---
