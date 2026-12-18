@@ -30,13 +30,19 @@ abstract class ShopService
      * @param bool $success
      * @return array
      */
-    protected function formatResponse($data = null, $message = '', $success = true)
+    protected function formatResponse($data = null, $message = '', $success = true, $errors = null)
     {
-        return [
+        $response = [
             'success' => $success,
             'message' => $message,
             'data' => $data,
         ];
+
+        if ($errors !== null) {
+            $response['errors'] = $errors;
+        }
+
+        return $response;
     }
 
     /**

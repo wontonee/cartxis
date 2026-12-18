@@ -8,6 +8,7 @@ use Cartxis\Shop\Models\OrderItem;
 use Cartxis\Shop\Models\Address;
 use Cartxis\Product\Models\Product;
 use Cartxis\Cart\Support\CartTypeHelper;
+use Cartxis\Cart\Support\PurchaseQuantityRule;
 use Cartxis\Customer\Models\Customer;
 use Cartxis\Customer\Models\CustomerAddress;
 use Cartxis\Admin\Services\AdminNotificationService;
@@ -444,6 +445,10 @@ class CheckoutService extends ShopService
                 if ($product->isQuote()) {
                     $errors[] = "Product '{$product->name}' requires a quote and cannot be purchased via checkout";
                     continue;
+                }
+
+                if ($purchaseError = PurchaseQuantityRule::validate($product, (int) $quantity)) {
+                    $errors[] = $purchaseError;
                 }
 
                 if (CartTypeHelper::hasInsufficientStock($product, (int) $quantity)) {

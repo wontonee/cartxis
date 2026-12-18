@@ -64,6 +64,11 @@ interface Product {
   cost: string | null;
   quantity: number;
   weight: string | null;
+  min_quantity?: number;
+  max_quantity?: number | null;
+  qty_increments?: number;
+  sold_individually?: boolean;
+  notify_stock_qty?: number;
   status: string;
   visibility: string;
   featured: boolean;
@@ -387,6 +392,10 @@ const form = ref({
   cost: props.product.cost || '',
   quantity: props.product.quantity.toString(),
   weight: props.product.weight || '',
+  min_quantity: String(props.product.min_quantity ?? 1),
+  max_quantity: props.product.max_quantity != null ? String(props.product.max_quantity) : '',
+  qty_increments: String(props.product.qty_increments ?? 1),
+  sold_individually: Boolean(props.product.sold_individually),
   status: props.product.status,
   visibility: props.product.visibility,
   featured: props.product.featured,
@@ -683,9 +692,18 @@ onMounted(() => {
   }
 });
 
+const purchaseRulePayload = () => ({
+  max_quantity: form.value.max_quantity === '' || form.value.max_quantity === null
+    ? null
+    : Number(form.value.max_quantity),
+  min_quantity: Number(form.value.min_quantity) || 1,
+  qty_increments: Number(form.value.qty_increments) || 1,
+});
+
 const submitForm = () => {
   const formData = {
     ...form.value,
+    ...purchaseRulePayload(),
     attribute_values: attributeValues.value,
     translations: translationForm.value,
   };
@@ -705,7 +723,7 @@ const handleStockAdjustment = (data: { quantity: number; adjustment: any }) => {
   // Save to backend using Inertia router (preserves all form fields)
   router.put(
     productRoutes.update({ product: props.product.id }).url,
-    form.value,
+    { ...form.value, ...purchaseRulePayload() },
     {
       preserveScroll: true,
       preserveState: true,
@@ -1153,14 +1171,87 @@ const deleteProduct = () => {
                 <div data-field="quantity" tabindex="-1">
                   <InventoryTracker
                     :product-id="product.id"
-                    :current-stock="product.quantity"
-                    :min-quantity="1"
-                    :notify-stock-qty="5"
+                    :current-stock="Number(form.quantity)"
+                    :min-quantity="Number(form.min_quantity) || 1"
+                    :max-quantity="form.max_quantity === '' || form.max_quantity === null ? null : Number(form.max_quantity)"
+                    :qty-increments="Number(form.qty_increments) || 1"
+                    :sold-individually="form.sold_individually"
+                    :notify-stock-qty="product.notify_stock_qty ?? 5"
                     :manage-stock="product.manage_stock"
                     :warehouses="[]"
                     :adjustment-history="adjustmentHistory || []"
                     @update:stock="handleStockAdjustment"
                   />
+                </div>
+
+                <div class="mt-6 space-y-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+                  <div>
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Purchase quantity rules</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Control how many units a customer can buy of this product in a single order.</p>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label for="min_quantity" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Minimum purchase qty</label>
+                      <input
+                        id="min_quantity"
+                        name="min_quantity"
+                        v-model="form.min_quantity"
+                        type="number"
+                        min="1"
+                        :disabled="form.sold_individually"
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+                        :class="{ 'border-red-500': errors?.min_quantity }"
+                      />
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Customer must buy at least this many</p>
+                      <p v-if="errors?.min_quantity" class="mt-1 text-sm text-red-600">{{ errors.min_quantity }}</p>
+                    </div>
+                    <div>
+                      <label for="max_quantity" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Maximum purchase qty</label>
+                      <input
+                        id="max_quantity"
+                        name="max_quantity"
+                        v-model="form.max_quantity"
+                        type="number"
+                        min="1"
+                        :disabled="form.sold_individually"
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+                        :class="{ 'border-red-500': errors?.max_quantity }"
+                        placeholder="Unlimited"
+                      />
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for no maximum</p>
+                      <p v-if="errors?.max_quantity" class="mt-1 text-sm text-red-600">{{ errors.max_quantity }}</p>
+                    </div>
+                    <div>
+                      <label for="qty_increments" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Quantity increments</label>
+                      <input
+                        id="qty_increments"
+                        name="qty_increments"
+                        v-model="form.qty_increments"
+                        type="number"
+                        min="1"
+                        :disabled="form.sold_individually"
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+                        :class="{ 'border-red-500': errors?.qty_increments }"
+                      />
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Customer must buy in multiples of this</p>
+                      <p v-if="errors?.qty_increments" class="mt-1 text-sm text-red-600">{{ errors.qty_increments }}</p>
+                    </div>
+                    <div class="flex items-start">
+                      <label class="inline-flex items-start gap-3 cursor-pointer">
+                        <input
+                          id="sold_individually"
+                          name="sold_individually"
+                          v-model="form.sold_individually"
+                          type="checkbox"
+                          class="mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span>
+                          <span class="block text-sm font-medium text-gray-700 dark:text-gray-300">Sold individually</span>
+                          <span class="block text-xs text-gray-500 dark:text-gray-400 mt-1">Limit to 1 per order and hide the quantity stepper</span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
                 
                 <!-- Pricing Section (moved from old inventory tab) -->

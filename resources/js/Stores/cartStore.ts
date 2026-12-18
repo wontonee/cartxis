@@ -11,6 +11,12 @@ export interface CartItem {
     price: number;
     quantity: number;
     attributes?: Record<string, string>;
+    min_quantity?: number;
+    max_quantity?: number | null;
+    qty_increments?: number;
+    sold_individually?: boolean;
+    stock_quantity?: number;
+    manage_stock?: boolean;
 }
 
 export interface CartState {
@@ -150,7 +156,8 @@ export const useCartStore = defineStore('cart', () => {
             if (!response.ok) {
                 // Revert on error
                 items.value[itemIndex].quantity = previousQuantity;
-                throw new Error('Failed to update quantity');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Failed to update quantity');
             }
 
             const data = await response.json();
@@ -160,7 +167,7 @@ export const useCartStore = defineStore('cart', () => {
         } catch (e) {
             error.value = e instanceof Error ? e.message : 'Unknown error';
             console.error('Update quantity error:', e);
-            return { success: false };
+            return { success: false, message: error.value };
         }
     };
 

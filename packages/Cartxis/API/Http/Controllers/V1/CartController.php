@@ -10,6 +10,7 @@ use Cartxis\API\Http\Resources\CartResource;
 use Cartxis\Cart\Models\Cart;
 use Cartxis\Cart\Models\CartItem;
 use Cartxis\Cart\Support\CartTypeHelper;
+use Cartxis\Cart\Support\PurchaseQuantityRule;
 use Cartxis\Marketing\Services\CouponService;
 use Cartxis\Product\Models\Product;
 
@@ -53,11 +54,6 @@ class CartController extends Controller
             return ApiResponse::error('This product requires a quote request', null, 400, 'QUOTE_ONLY_PRODUCT');
         }
 
-        // Check stock
-        if (CartTypeHelper::hasInsufficientStock($product, (int) $request->quantity)) {
-            return ApiResponse::error('Insufficient stock', null, 400, 'INSUFFICIENT_STOCK');
-        }
-
         $cart = Cart::firstOrCreate(['user_id' => $request->user()->id]);
 
         // Check if item already exists in cart
@@ -65,17 +61,26 @@ class CartController extends Controller
             ->where('product_id', $request->product_id)
             ->first();
 
+        $addQty = (int) $request->quantity;
+        $resultingQty = ($cartItem ? (int) $cartItem->quantity : 0) + $addQty;
+
+        if ($purchaseError = PurchaseQuantityRule::validate($product, $resultingQty)) {
+            return ApiResponse::error($purchaseError, null, 400, 'PURCHASE_QUANTITY_INVALID');
+        }
+
+        if (CartTypeHelper::hasInsufficientStock($product, $resultingQty)) {
+            return ApiResponse::error('Insufficient stock', null, 400, 'INSUFFICIENT_STOCK');
+        }
+
         if ($cartItem) {
-            // Update existing item - increment quantity
-            $cartItem->quantity += $request->quantity;
+            $cartItem->quantity = $resultingQty;
             $cartItem->price = $product->special_price ?? $product->price;
             $cartItem->save();
         } else {
-            // Create new item with requested quantity
             $cartItem = CartItem::create([
                 'cart_id' => $cart->id,
                 'product_id' => $request->product_id,
-                'quantity' => $request->quantity,
+                'quantity' => $addQty,
                 'price' => $product->special_price ?? $product->price,
             ]);
         }
@@ -108,12 +113,19 @@ class CartController extends Controller
             return ApiResponse::notFound('Cart item not found', 'CART_ITEM_NOT_FOUND');
         }
 
-        // Check stock
-        if ($cartItem->product && CartTypeHelper::hasInsufficientStock($cartItem->product, (int) $request->quantity)) {
-            return ApiResponse::error('Insufficient stock', null, 400, 'INSUFFICIENT_STOCK');
+        $quantity = (int) $request->quantity;
+
+        if ($cartItem->product) {
+            if ($purchaseError = PurchaseQuantityRule::validate($cartItem->product, $quantity)) {
+                return ApiResponse::error($purchaseError, null, 400, 'PURCHASE_QUANTITY_INVALID');
+            }
+
+            if (CartTypeHelper::hasInsufficientStock($cartItem->product, $quantity)) {
+                return ApiResponse::error('Insufficient stock', null, 400, 'INSUFFICIENT_STOCK');
+            }
         }
 
-        $cartItem->update(['quantity' => $request->quantity]);
+        $cartItem->update(['quantity' => $quantity]);
 
         $cart = $cartItem->cart->load(['items.product.images', 'items.product.brand']);
 

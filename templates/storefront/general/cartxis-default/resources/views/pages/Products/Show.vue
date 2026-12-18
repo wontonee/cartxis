@@ -56,6 +56,11 @@ interface Product {
     price: number;
     discount_price: number | null;
     quantity: number;
+    min_quantity?: number;
+    max_quantity?: number | null;
+    qty_increments?: number;
+    sold_individually?: boolean;
+    manage_stock?: boolean;
     stock_status: string;
     status: string;
     image: string;
@@ -113,9 +118,32 @@ const isZoomed = ref(false);
 const zoomPosition = ref({ x: 50, y: 50 });
 const mainImageRef = ref<HTMLElement | null>(null);
 
+const purchaseMin = computed(() => {
+    if (props.product.sold_individually) return 1;
+    return Math.max(1, Number(props.product.min_quantity) || 1);
+});
+
+const purchaseStep = computed(() => {
+    if (props.product.sold_individually) return 1;
+    return Math.max(1, Number(props.product.qty_increments) || 1);
+});
+
+const purchaseMax = computed(() => {
+    if (props.product.sold_individually) return 1;
+
+    let max = props.product.max_quantity != null ? Number(props.product.max_quantity) : null;
+    if (props.product.manage_stock !== false && props.product.quantity != null) {
+        const stock = Number(props.product.quantity);
+        max = max === null ? stock : Math.min(max, stock);
+    }
+
+    return max;
+});
+
 // Add to cart state
-const quantity = ref(1);
+const quantity = ref(purchaseMin.value);
 const isAddingToCart = ref(false);
+const cartError = ref('');
 
 // Selected attribute values (for configurable products)
 const selectedAttributes = ref<Record<string, string>>({});
@@ -162,19 +190,23 @@ const displayPrice = computed(() => {
 
 // Quantity controls
 const incrementQuantity = () => {
-    if (quantity.value < props.product.quantity) {
-        quantity.value++;
+    const next = quantity.value + purchaseStep.value;
+    if (purchaseMax.value === null || next <= purchaseMax.value) {
+        quantity.value = next;
     }
 };
 
 const decrementQuantity = () => {
-    if (quantity.value > 1) {
-        quantity.value--;
+    const next = quantity.value - purchaseStep.value;
+    if (next >= purchaseMin.value) {
+        quantity.value = next;
     }
 };
 
 // Add to cart
 const addToCart = async () => {
+    cartError.value = '';
+
     // Validate required attributes are selected
     if (props.configurableAttributes && props.configurableAttributes.length > 0) {
         const missingAttributes = props.configurableAttributes
@@ -182,15 +214,19 @@ const addToCart = async () => {
             .map(attr => attr.name);
 
         if (missingAttributes.length > 0) {
-            alert(`Please select: ${missingAttributes.join(', ')}`);
+            cartError.value = `Please select: ${missingAttributes.join(', ')}`;
             return;
         }
     }
 
     isAddingToCart.value = true;
     try {
-        await cartStore.addToCart(props.product.id, quantity.value, selectedAttributes.value);
-        quantity.value = 1;
+        const result = await cartStore.addToCart(props.product.id, quantity.value, selectedAttributes.value);
+        if (!result.success) {
+            cartError.value = result.message || 'Failed to add to cart';
+            return;
+        }
+        quantity.value = purchaseMin.value;
     } finally {
         isAddingToCart.value = false;
     }
@@ -402,9 +438,11 @@ const handleMouseMove = (e: MouseEvent) => {
                     </div>
 
                     <!-- Short Description -->
-                    <div v-if="product.short_description" class="text-gray-600 leading-relaxed">
-                        {{ product.short_description }}
-                    </div>
+                    <div
+                        v-if="product.short_description"
+                        class="text-gray-600 leading-relaxed prose prose-sm max-w-none"
+                        v-html="product.short_description"
+                    />
 
                     <!-- Product Attributes (Color, Size, etc.) -->
                     <div v-if="configurableAttributes && configurableAttributes.length > 0" class="space-y-4 border-t pt-6">
@@ -506,33 +544,48 @@ const handleMouseMove = (e: MouseEvent) => {
                     </div>
 
                     <div v-else-if="product.in_stock" class="space-y-4">
-                        <!-- Quantity Selector - Hidden for downloadable products -->
-                        <div v-if="product.type !== 'downloadable'" class="flex items-center gap-4">
-                            <span class="text-sm font-medium text-gray-700">Quantity:</span>
-                            <div class="flex items-center border rounded-lg">
-                                <button
-                                    @click="decrementQuantity"
-                                    :disabled="quantity <= 1"
-                                    class="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                >
-                                    -
-                                </button>
-                                <input
-                                    v-model.number="quantity"
-                                    type="number"
-                                    min="1"
-                                    :max="product.quantity"
-                                    class="w-16 text-center border-x py-2 focus:outline-none"
-                                />
-                                <button
-                                    @click="incrementQuantity"
-                                    :disabled="quantity >= product.quantity"
-                                    class="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                >
-                                    +
-                                </button>
+                        <!-- Quantity Selector - Hidden for downloadable / sold individually -->
+                        <div
+                            v-if="product.type !== 'downloadable' && !product.sold_individually"
+                            class="flex flex-col gap-2"
+                        >
+                            <div class="flex items-center gap-4">
+                                <span class="text-sm font-medium text-gray-700">Quantity:</span>
+                                <div class="flex items-center border rounded-lg">
+                                    <button
+                                        @click="decrementQuantity"
+                                        :disabled="quantity <= purchaseMin"
+                                        class="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                        -
+                                    </button>
+                                    <input
+                                        v-model.number="quantity"
+                                        type="number"
+                                        :min="purchaseMin"
+                                        :max="purchaseMax ?? undefined"
+                                        :step="purchaseStep"
+                                        class="w-16 text-center border-x py-2 focus:outline-none"
+                                    />
+                                    <button
+                                        @click="incrementQuantity"
+                                        :disabled="purchaseMax !== null && quantity >= purchaseMax"
+                                        class="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                    >
+                                        +
+                                    </button>
+                                </div>
                             </div>
+                            <p v-if="purchaseMin > 1 || purchaseStep > 1 || purchaseMax !== null" class="text-xs text-gray-500">
+                                <span v-if="purchaseMin > 1">Min {{ purchaseMin }}</span>
+                                <span v-if="purchaseMin > 1 && (purchaseMax !== null || purchaseStep > 1)"> · </span>
+                                <span v-if="purchaseMax !== null">Max {{ purchaseMax }}</span>
+                                <span v-if="purchaseMax !== null && purchaseStep > 1"> · </span>
+                                <span v-if="purchaseStep > 1">Sold in multiples of {{ purchaseStep }}</span>
+                            </p>
                         </div>
+
+                        <p v-if="cartError" class="text-sm text-red-600">{{ cartError }}</p>
 
                         <!-- Add to Cart / Buy Now Button -->
                         <button
@@ -568,9 +621,10 @@ const handleMouseMove = (e: MouseEvent) => {
             <!-- Full Description -->
             <div v-if="product.description" class="mt-12 border-t pt-8">
                 <h2 class="text-2xl font-bold text-gray-900 mb-4">Product Description</h2>
-                <div class="prose max-w-none text-gray-600 leading-relaxed">
-                    {{ product.description }}
-                </div>
+                <div
+                    class="prose max-w-none text-gray-600 leading-relaxed"
+                    v-html="product.description"
+                />
             </div>
 
             <!-- Related Products -->

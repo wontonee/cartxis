@@ -37,6 +37,12 @@ class ProductResource extends JsonResource
             'type' => $this->type,
             'stock_status' => $this->stock_status,
             'quantity' => $this->quantity ?? 0,
+            'min_quantity' => (int) ($this->sold_individually ? 1 : ($this->min_quantity ?? 1)),
+            'max_quantity' => $this->sold_individually
+                ? 1
+                : ($this->max_quantity !== null ? (int) $this->max_quantity : null),
+            'qty_increments' => (int) ($this->sold_individually ? 1 : max(1, (int) ($this->qty_increments ?? 1))),
+            'sold_individually' => (bool) $this->sold_individually,
             'in_stock' => $this->quantity > 0,
             'requires_shipping' => $this->requiresShipping(),
             'is_downloadable' => $this->isDownloadable(),

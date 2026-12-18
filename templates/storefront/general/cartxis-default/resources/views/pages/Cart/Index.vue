@@ -99,9 +99,35 @@ const removingItems = ref<Set<string>>(new Set());
 const isItemUpdating = (itemId: string) => updatingItems.value.has(itemId);
 const isItemRemoving = (itemId: string) => removingItems.value.has(itemId);
 
+const itemMin = (item: any) => {
+    if (item.sold_individually) return 1;
+    return Math.max(1, Number(item.min_quantity) || 1);
+};
+
+const itemStep = (item: any) => {
+    if (item.sold_individually) return 1;
+    return Math.max(1, Number(item.qty_increments) || 1);
+};
+
+const itemMax = (item: any) => {
+    if (item.sold_individually) return 1;
+    let max = item.max_quantity != null ? Number(item.max_quantity) : null;
+    if (item.manage_stock && item.stock_quantity != null) {
+        const stock = Number(item.stock_quantity);
+        max = max === null ? stock : Math.min(max, stock);
+    }
+    return max;
+};
+
+const quantityError = ref('');
+
 // Handle quantity change
 const handleQuantityChange = async (itemId: string, newQuantity: number) => {
-    if (newQuantity < 1) {
+    quantityError.value = '';
+    const item = items.value.find((i: any) => i.id === itemId);
+    const min = item ? itemMin(item) : 1;
+
+    if (newQuantity < min) {
         await handleRemove(itemId);
         return;
     }
@@ -115,7 +141,7 @@ const handleQuantityChange = async (itemId: string, newQuantity: number) => {
     updatingItems.value.delete(itemId);
 
     if (!result.success) {
-        alert('Failed to update quantity');
+        quantityError.value = (result as any).message || 'Failed to update quantity';
     } else {
         // Reload cart data without full page refresh using Inertia
         router.reload({ only: ['cartSummary'] });
@@ -208,6 +234,9 @@ const handleRemove = async (itemId: string) => {
             <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Cart Items List -->
                 <div class="lg:col-span-2 space-y-4">
+                    <p v-if="quantityError" class="text-sm text-red-600 bg-red-50 border border-red-100 rounded-md px-3 py-2">
+                        {{ quantityError }}
+                    </p>
                     <div
                         v-for="item in items"
                         :key="item.id"
@@ -252,11 +281,14 @@ const handleRemove = async (itemId: string) => {
                             <!-- Quantity & Remove -->
                             <div class="mt-4 flex items-center gap-4">
                                 <!-- Quantity Selector -->
-                                <div class="flex items-center border border-gray-300 rounded-md relative">
+                                <div
+                                    v-if="!item.sold_individually"
+                                    class="flex items-center border border-gray-300 rounded-md relative"
+                                >
                                     <button
-                                        @click="handleQuantityChange(item.id, item.quantity - 1)"
+                                        @click="handleQuantityChange(item.id, item.quantity - itemStep(item))"
                                         class="px-3 py-1 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                        :disabled="isItemUpdating(item.id) || isItemRemoving(item.id)"
+                                        :disabled="isItemUpdating(item.id) || isItemRemoving(item.id) || item.quantity <= itemMin(item)"
                                     >
                                         −
                                     </button>
@@ -265,13 +297,15 @@ const handleRemove = async (itemId: string) => {
                                         :value="item.quantity"
                                         @change="(e) => handleQuantityChange(item.id, parseInt((e.target as HTMLInputElement).value))"
                                         class="w-16 text-center border-x border-gray-300 py-1 focus:outline-none disabled:bg-gray-50"
-                                        min="1"
+                                        :min="itemMin(item)"
+                                        :max="itemMax(item) ?? undefined"
+                                        :step="itemStep(item)"
                                         :disabled="isItemUpdating(item.id) || isItemRemoving(item.id)"
                                     />
                                     <button
-                                        @click="handleQuantityChange(item.id, item.quantity + 1)"
+                                        @click="handleQuantityChange(item.id, item.quantity + itemStep(item))"
                                         class="px-3 py-1 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                        :disabled="isItemUpdating(item.id) || isItemRemoving(item.id)"
+                                        :disabled="isItemUpdating(item.id) || isItemRemoving(item.id) || (itemMax(item) !== null && item.quantity >= (itemMax(item) as number))"
                                     >
                                         +
                                     </button>
