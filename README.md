@@ -15,6 +15,8 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 
 ### 🛍️ Shop Features
 - **Product Management** — Complete product catalog with variants, attributes, and inventory tracking
+- **Purchase Quantity Rules** — Min/max quantity, sold-in-multiples increments, and sold-individually enforced on product pages, cart, checkout, and API
+- **Sale Pricing & Campaigns** — Special prices, marketing campaigns, and brand strips for themes (deal-of-day, on-sale grids, announce bars)
 - **Digital & Downloadable Products** — Sell ebooks, software, and files with secure post-purchase downloads in the customer account
 - **Quote / RFQ Products** — Quote-only catalog items with a storefront Request Quote form (no add-to-cart checkout)
 - **Shopping Cart** — Real-time cart with session persistence and guest checkout support
@@ -28,15 +30,18 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 ### 🎛️ Admin Features
 - **Dashboard** — Analytics and key insights at a glance
 - **Product Management** — Products, categories, brands, attributes, and variants (including digital and quote types)
+- **Purchase Quantity Rules** — Configure min/max qty, increments, and sold-individually per product
 - **Quote Requests Inbox** — Review and update RFQ submissions from Catalog → Quote Requests
 - **Order Processing** — Complete order lifecycle with status management
+- **Invoice & Document Templates** — Design invoice PDF HTML with placeholders and store branding (Settings → Documents); reset to system default anytime
 - **Customer Management** — Profiles, addresses, and notes
 - **Settings** — Store configuration, locales & currencies, payment methods, shipping rates, and tax rules
 - **Admin language** — Same locale packs as the storefront for sidebar, chrome, and Locales settings
 - **MCP Server** — Connect Cursor, Claude Code, VS Code, and other AI clients to manage catalog, orders, customers, and safe settings ([docs/MCP.md](docs/MCP.md))
 - **AI Agents** — Create and manage custom AI agents for commerce workflows
 - **Email Templates** — Customizable transactional email templates
-- **CMS & UI Editor** — Visual drag-and-drop page builder with 32+ block types, global regions, reusable saved blocks, and responsive live preview
+- **CMS & UI Editor** — Visual drag-and-drop page builder with 32+ block types, global regions, reusable saved blocks, brands grid, and sale/campaign product collections
+- **One-click Updates** — Apply core releases from Admin → System → Updates (cartxis.com API + GitHub Releases fallback); see [docs/UPDATES.md](docs/UPDATES.md)
 - **Reports** — Sales, customer, and inventory reporting
 - **Maintenance Mode** — Built-in maintenance banner and system controls
 
@@ -577,8 +582,11 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 
 ### ✅ Completed
 - [x] Product management (variants, attributes, inventory)
+- [x] Purchase quantity rules (min/max, increments, sold individually)
+- [x] Sale pricing, campaigns, and brands APIs for storefront themes
 - [x] Shopping cart with guest checkout
 - [x] Order management — invoices, shipments, credit memos, transactions
+- [x] Invoice PDF document templates (editable HTML + store branding)
 - [x] Customer accounts and profiles
 - [x] Wishlist
 - [x] Reviews
@@ -590,6 +598,7 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 - [x] Reports — sales, customer, and inventory
 - [x] Flexible theme system
 - [x] Maintenance mode
+- [x] One-click core updates (Admin → System → Updates)
 - [x] Extensions system
 - [x] Backup and cache management
 - [x] Tax management (classes, rates, rules, zones)
@@ -603,10 +612,10 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 - [x] Interactive CLI installer (`php artisan cartxis:install`)
 - [x] Composer create-project support
 - [x] Multi-language support (i18n) — storefront + admin, ME / Europe / Africa packs, RTL, product translations, extension locale packs — [docs/I18N.md](docs/I18N.md)
+- [x] Two-factor authentication (2FA)
 
 ### 🔜 Upcoming
 - [ ] iOS mobile app
-- [ ] Two-factor authentication (2FA)
 - [ ] Multi-vendor marketplace
 - [ ] Subscription products
 - [ ] Advanced SEO tools
