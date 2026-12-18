@@ -151,6 +151,8 @@ export const productFormFieldTabs: FormFieldTabMap = {
     manage_stock: 'inventory',
     min_quantity: 'inventory',
     max_quantity: 'inventory',
+    qty_increments: 'inventory',
+    sold_individually: 'inventory',
 
     meta_title: 'seo',
     meta_description: 'seo',

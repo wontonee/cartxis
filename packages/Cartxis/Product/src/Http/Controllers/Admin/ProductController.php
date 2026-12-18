@@ -126,7 +126,9 @@ class ProductController extends Controller
             'stock_status' => 'required|in:in_stock,out_of_stock,on_backorder',
             'manage_stock' => 'boolean',
             'min_quantity' => 'nullable|integer|min:1',
-            'max_quantity' => 'nullable|integer|min:1',
+            'max_quantity' => 'nullable|integer|min:1|gte:min_quantity',
+            'qty_increments' => 'nullable|integer|min:1',
+            'sold_individually' => 'boolean',
             'type' => 'required|in:simple,configurable,virtual,downloadable,quote',
             'weight' => 'nullable|string',
             'meta_title' => 'nullable|string|max:255',
@@ -141,6 +143,8 @@ class ProductController extends Controller
         $categoryIds = $validated['category_ids'] ?? [];
         $attributeValues = $validated['attribute_values'] ?? [];
         unset($validated['category_ids'], $validated['attribute_values']);
+
+        $this->normalizePurchaseQuantityRules($validated);
 
         if (isset($validated['description'])) {
             $validated['description'] = Purifier::clean($validated['description']);
@@ -274,7 +278,9 @@ class ProductController extends Controller
             'stock_status' => 'required|in:in_stock,out_of_stock,on_backorder',
             'manage_stock' => 'boolean',
             'min_quantity' => 'nullable|integer|min:1',
-            'max_quantity' => 'nullable|integer|min:1',
+            'max_quantity' => 'nullable|integer|min:1|gte:min_quantity',
+            'qty_increments' => 'nullable|integer|min:1',
+            'sold_individually' => 'boolean',
             'type' => 'required|in:simple,configurable,virtual,downloadable,quote',
             'weight' => 'nullable|string',
             'meta_title' => 'nullable|string|max:255',
@@ -297,6 +303,7 @@ class ProductController extends Controller
 
         $categoryIds = $validated['category_ids'] ?? [];
         $attributeValues = $validated['attribute_values'] ?? [];
+        $this->normalizePurchaseQuantityRules($validated);
         $translations = $validated['translations'] ?? [];
         unset($validated['category_ids'], $validated['attribute_values'], $validated['translations']);
 
@@ -528,5 +535,36 @@ class ProductController extends Controller
             'notes' => $notes,
             'user_id' => $request->user()->id,
         ]);
+    }
+
+    /**
+     * Normalize purchase quantity rule fields before persist.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    protected function normalizePurchaseQuantityRules(array &$validated): void
+    {
+        if (array_key_exists('max_quantity', $validated) && ($validated['max_quantity'] === '' || $validated['max_quantity'] === null)) {
+            $validated['max_quantity'] = null;
+        }
+
+        $validated['min_quantity'] = max(1, (int) ($validated['min_quantity'] ?? 1));
+        $validated['qty_increments'] = max(1, (int) ($validated['qty_increments'] ?? 1));
+        $validated['sold_individually'] = (bool) ($validated['sold_individually'] ?? false);
+
+        if ($validated['sold_individually']) {
+            $validated['min_quantity'] = 1;
+            $validated['max_quantity'] = 1;
+            $validated['qty_increments'] = 1;
+        }
+
+        if (
+            $validated['qty_increments'] > 1
+            && $validated['min_quantity'] % $validated['qty_increments'] !== 0
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'min_quantity' => 'Minimum purchase quantity must be a multiple of the quantity increment.',
+            ]);
+        }
     }
 }

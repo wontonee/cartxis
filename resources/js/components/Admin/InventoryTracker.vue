@@ -22,6 +22,9 @@ interface Props {
   productId: number;
   currentStock: number;
   minQuantity?: number;
+  maxQuantity?: number | null;
+  qtyIncrements?: number;
+  soldIndividually?: boolean;
   notifyStockQty?: number;
   manageStock?: boolean;
   warehouses?: Warehouse[];
@@ -30,6 +33,9 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   minQuantity: 1,
+  maxQuantity: null,
+  qtyIncrements: 1,
+  soldIndividually: false,
   notifyStockQty: 5,
   manageStock: true,
   warehouses: () => [],
@@ -225,12 +231,18 @@ const formatDate = (date: string) => {
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Alert when stock falls below this level</p>
         </div>
 
-        <!-- Minimum Quantity -->
+        <!-- Purchase Rules Summary -->
         <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Min Quantity</p>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ minQuantity }}</p>
+              <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Purchase Limits</p>
+              <p class="text-lg font-bold text-gray-900 dark:text-white">
+                <template v-if="soldIndividually">1 only</template>
+                <template v-else>
+                  {{ minQuantity }}{{ maxQuantity ? `–${maxQuantity}` : '+' }}
+                  <span v-if="qtyIncrements > 1" class="text-sm font-medium text-gray-500 dark:text-gray-400"> / {{ qtyIncrements }}</span>
+                </template>
+              </p>
             </div>
             <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center">
               <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -238,7 +250,10 @@ const formatDate = (date: string) => {
               </svg>
             </div>
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Minimum purchase quantity</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            <template v-if="soldIndividually">Sold individually</template>
+            <template v-else>Min / max{{ qtyIncrements > 1 ? ' / step' : '' }} purchase qty</template>
+          </p>
         </div>
 
         <!-- Stock Status -->

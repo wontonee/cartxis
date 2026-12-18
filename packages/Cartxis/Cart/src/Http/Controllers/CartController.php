@@ -9,6 +9,7 @@ use Cartxis\Core\Services\ThemeViewResolver;
 use Cartxis\Cart\Services\CartTaxCalculator;
 use Cartxis\Cart\Services\CartShippingCalculator;
 use Cartxis\Cart\Support\CartTypeHelper;
+use Cartxis\Cart\Support\PurchaseQuantityRule;
 use Cartxis\Product\Models\Product;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -142,15 +143,6 @@ class CartController extends Controller
             return back()->with('error', 'This product requires a quote request and cannot be added to the cart');
         }
 
-        // Check stock
-        if (CartTypeHelper::hasInsufficientStock($product, (int) $request->quantity)) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Insufficient stock available'], 400);
-            }
-
-            return back()->with('error', 'Insufficient stock');
-        }
-
         // Get existing cart
         $cart = Session::get('cart', []);
         if (function_exists('apply_filters')) {
@@ -171,33 +163,63 @@ class CartController extends Controller
             $itemPayload = apply_filters('cart.item.adding', $itemPayload, $cart);
         }
 
+        $addQty = (int) ($itemPayload['quantity'] ?? $request->quantity);
+        $existingQty = 0;
+        foreach ($cart as $item) {
+            if ((int) $item['product_id'] === (int) $request->product_id) {
+                $existingQty = (int) $item['quantity'];
+                break;
+            }
+        }
+        $resultingQty = $existingQty + $addQty;
+
+        if ($purchaseError = PurchaseQuantityRule::validate($product, $resultingQty)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $purchaseError], 400);
+            }
+
+            return back()->with('error', $purchaseError);
+        }
+
+        if (CartTypeHelper::hasInsufficientStock($product, $resultingQty)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Insufficient stock available'], 400);
+            }
+
+            return back()->with('error', 'Insufficient stock');
+        }
+
+        $rules = PurchaseQuantityRule::snapshot($product);
+
         // Check if product already in cart
         $found = false;
         foreach ($cart as &$item) {
             if ($item['product_id'] == $request->product_id) {
-                $item['quantity'] += $itemPayload['quantity'];
+                $item['quantity'] = $resultingQty;
+                $item = array_merge($item, $rules);
                 $found = true;
                 break;
             }
         }
+        unset($item);
 
         // Add new item if not found
         if (! $found) {
             $snapshot = CartTypeHelper::snapshotFromProduct($product);
-            $newItem = [
+            $newItem = array_merge([
                 'id' => uniqid('cart_'),
                 'product_id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
                 'sku' => $product->sku,
                 'price' => $product->special_price ?? $product->price,
-                'quantity' => $itemPayload['quantity'],
+                'quantity' => $addQty,
                 'image' => $product->mainImage?->url,
                 'tax_class_id' => $product->tax_class_id,
                 'weight' => $product->weight,
                 'type' => $snapshot['type'],
                 'requires_shipping' => $snapshot['requires_shipping'],
-            ];
+            ], $rules);
 
             if (isset($itemPayload['vendor_id'])) {
                 $newItem['vendor_id'] = $itemPayload['vendor_id'];
@@ -239,13 +261,29 @@ class CartController extends Controller
         
         $cart = Session::get('cart', []);
         
-        if (isset($cart[$index])) {
-            $cart[$index]['quantity'] = $request->quantity;
-            Session::put('cart', $cart);
-            return back()->with('success', 'Cart updated');
+        if (! isset($cart[$index])) {
+            return back()->with('error', 'Item not found');
         }
-        
-        return back()->with('error', 'Item not found');
+
+        $product = Product::find($cart[$index]['product_id'] ?? null);
+        $quantity = (int) $request->quantity;
+
+        if ($product) {
+            if ($purchaseError = PurchaseQuantityRule::validate($product, $quantity)) {
+                return back()->with('error', $purchaseError);
+            }
+
+            if (CartTypeHelper::hasInsufficientStock($product, $quantity)) {
+                return back()->with('error', 'Insufficient stock');
+            }
+
+            $cart[$index] = array_merge($cart[$index], PurchaseQuantityRule::snapshot($product));
+        }
+
+        $cart[$index]['quantity'] = $quantity;
+        Session::put('cart', $cart);
+
+        return back()->with('success', 'Cart updated');
     }
     
     /**

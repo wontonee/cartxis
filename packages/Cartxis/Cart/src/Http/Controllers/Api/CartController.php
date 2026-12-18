@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Cartxis\Product\Models\Product;
 use Cartxis\Marketing\Services\CouponService;
 use Cartxis\Cart\Support\CartTypeHelper;
+use Cartxis\Cart\Support\PurchaseQuantityRule;
 
 class CartController extends Controller
 {
@@ -55,16 +56,10 @@ class CartController extends Controller
             ], 400);
         }
 
-        // Check stock
-        if (CartTypeHelper::hasInsufficientStock($product, (int) $quantity)) {
-            return response()->json([
-                'message' => 'Insufficient stock available',
-            ], 400);
-        }
-
         // Convert attribute IDs to readable format
         $readableAttributes = $this->convertAttributesToReadable($productAttributes);
         $snapshot = CartTypeHelper::snapshotFromProduct($product);
+        $rules = PurchaseQuantityRule::snapshot($product);
 
         $items = $this->getCartItems();
         if (function_exists('apply_filters')) {
@@ -85,20 +80,35 @@ class CartController extends Controller
             $itemPayload = apply_filters('cart.item.adding', $itemPayload, $items);
         }
 
-        $cartItem = [
+        $addQty = (int) ($itemPayload['quantity'] ?? $quantity);
+        $existingKey = $this->findExistingCartItem($items, $product->id, $productAttributes);
+        $existingQty = $existingKey !== null ? (int) $items[$existingKey]['quantity'] : 0;
+        $resultingQty = $existingQty + $addQty;
+
+        if ($purchaseError = PurchaseQuantityRule::validate($product, $resultingQty)) {
+            return response()->json(['message' => $purchaseError], 400);
+        }
+
+        if (CartTypeHelper::hasInsufficientStock($product, $resultingQty)) {
+            return response()->json([
+                'message' => 'Insufficient stock available',
+            ], 400);
+        }
+
+        $cartItem = array_merge([
             'id' => uniqid('cart_'),
             'product_id' => $product->id,
             'product_name' => $product->name,
             'product_slug' => $product->slug,
             'product_image' => $product->image,
             'price' => $product->special_price ?? $product->price,
-            'quantity' => $itemPayload['quantity'] ?? $quantity,
+            'quantity' => $addQty,
             'attributes' => $readableAttributes,
             'tax_class_id' => $product->tax_class_id,
             'weight' => $product->weight,
             'type' => $snapshot['type'],
             'requires_shipping' => $snapshot['requires_shipping'],
-        ];
+        ], $rules);
 
         if (isset($itemPayload['vendor_id'])) {
             $cartItem['vendor_id'] = $itemPayload['vendor_id'];
@@ -108,14 +118,10 @@ class CartController extends Controller
             $cartItem = apply_filters('cart.item.added', $cartItem, $product, $itemPayload);
         }
 
-        // Check if product already exists in cart
-        $existingKey = $this->findExistingCartItem($items, $product->id, $productAttributes);
-
         if ($existingKey !== null) {
-            // Update quantity
-            $items[$existingKey]['quantity'] += $cartItem['quantity'];
+            $items[$existingKey]['quantity'] = $resultingQty;
+            $items[$existingKey] = array_merge($items[$existingKey], $rules);
         } else {
-            // Add new item
             $items[] = $cartItem;
         }
 
@@ -152,15 +158,24 @@ class CartController extends Controller
             return response()->json(['message' => 'Cart item not found'], 404);
         }
 
-        // Check stock
         $product = Product::find($items[$key]['product_id']);
-        if ($product && CartTypeHelper::hasInsufficientStock($product, (int) $request->quantity)) {
-            return response()->json([
-                'message' => 'Insufficient stock available',
-            ], 400);
+        $quantity = (int) $request->quantity;
+
+        if ($product) {
+            if ($purchaseError = PurchaseQuantityRule::validate($product, $quantity)) {
+                return response()->json(['message' => $purchaseError], 400);
+            }
+
+            if (CartTypeHelper::hasInsufficientStock($product, $quantity)) {
+                return response()->json([
+                    'message' => 'Insufficient stock available',
+                ], 400);
+            }
+
+            $items[$key] = array_merge($items[$key], PurchaseQuantityRule::snapshot($product));
         }
 
-        $items[$key]['quantity'] = $request->quantity;
+        $items[$key]['quantity'] = $quantity;
         $this->saveCartItems($items);
         $this->recalculateCoupon($items);
         
@@ -437,6 +452,9 @@ class CartController extends Controller
             $product = Product::with(['images', 'mainImage'])->find($item['product_id']);
             if ($product) {
                 $item['product_image'] = $product->image;
+                $item = array_merge($item, PurchaseQuantityRule::snapshot($product));
+                $item['stock_quantity'] = (int) $product->quantity;
+                $item['manage_stock'] = (bool) $product->manage_stock;
             }
             return $item;
         }, $items);
