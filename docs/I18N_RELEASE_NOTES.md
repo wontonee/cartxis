@@ -1,3 +1,11 @@
+# 1.0.26 — Product purchase quantity rules
+
+Admins can set min/max purchase quantity, sold-in-multiples increments, and sold-individually on products. Rules are enforced in cart, checkout, storefront quantity pickers, and the API.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. Run migrations after update.
+
+---
+
 # 1.0.25 — Product create/edit validation UX
 
 Fixes admin product create and edit forms so validation errors switch to the right tab and focus the invalid field, instead of relying on a generic JS alert. Inventory tracker validation feedback is improved on the same screens.
