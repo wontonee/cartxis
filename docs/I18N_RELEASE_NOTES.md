@@ -1,3 +1,11 @@
+# 1.0.27 — Invoice document templates
+
+Admins can design invoice PDF HTML under **Settings → Documents** with placeholders and store branding. Templates can be reset to the system default. README feature list and roadmap updated for recent releases (purchase rules, sale/campaign APIs, one-click updates, document templates).
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. Run migrations after update.
+
+---
+
 # 1.0.26 — Product purchase quantity rules
 
 Admins can set min/max purchase quantity, sold-in-multiples increments, and sold-individually on products. Rules are enforced in cart, checkout, storefront quantity pickers, and the API.
