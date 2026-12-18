@@ -68,6 +68,7 @@ class DatabaseSeeder extends Seeder
             // Sales Package Seeders
             CreditMemoEmailTemplatesSeeder::class,
             ShipmentEmailTemplatesSeeder::class,
+            \Cartxis\Sales\Database\Seeders\DocumentTemplateSeeder::class,
 
             // Reports Package Seeders
             ReportsMenuSeeder::class,

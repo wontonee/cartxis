@@ -9,6 +9,10 @@ use Mpdf\MpdfException;
 
 class CreditMemoPdfService
 {
+    public function __construct(
+        protected StoreInvoiceBranding $branding
+    ) {}
+
     /**
      * Generate PDF for credit memo
      */
@@ -201,8 +205,10 @@ class CreditMemoPdfService
             </div>
 
             <div class="company-info">
-                <h2>' . htmlspecialchars(config('app.name')) . '</h2>
-                <p>' . config('app.url') . '</p>
+                <h2>' . htmlspecialchars($this->branding->storeName()) . '</h2>
+                <p>' . ($this->branding->vatNumber() !== ''
+                    ? htmlspecialchars($this->branding->taxLabel().' No: '.$this->branding->vatNumber())
+                    : htmlspecialchars((string) config('app.url'))) . '</p>
             </div>
 
             <div class="info-row">
@@ -228,7 +234,7 @@ class CreditMemoPdfService
                         <th>SKU</th>
                         <th class="text-right">Qty Refunded</th>
                         <th class="text-right">Price</th>
-                        <th class="text-right">Tax</th>
+                        <th class="text-right">' . htmlspecialchars($this->branding->taxLabel()) . '</th>
                         <th class="text-right">Total</th>
                     </tr>
                 </thead>
@@ -257,7 +263,7 @@ class CreditMemoPdfService
                         <td class="text-right">' . $this->formatCurrency($creditMemo->subtotal) . '</td>
                     </tr>
                     <tr>
-                        <td>Tax:</td>
+                        <td>' . htmlspecialchars($this->branding->taxLabel()) . ':</td>
                         <td class="text-right">' . $this->formatCurrency($creditMemo->tax_amount) . '</td>
                     </tr>';
 

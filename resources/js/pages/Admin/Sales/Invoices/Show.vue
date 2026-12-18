@@ -2,7 +2,7 @@
 import { router, Head } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { useCurrency } from '@/composables/useCurrency';
-import { ref } from 'vue';
+import { ref, toRefs } from 'vue';
 
 interface Invoice {
   id: number;
@@ -77,10 +77,15 @@ interface InvoiceData {
 interface Props {
   invoice: Invoice;
   invoiceData: InvoiceData;
+  taxLabel?: string;
   statuses: Array<{ value: string; label: string }>;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  taxLabel: 'Tax',
+});
+
+const { taxLabel } = toRefs(props);
 
 const { formatPrice } = useCurrency();
 
@@ -297,7 +302,7 @@ function goToOrder() {
                   <td class="px-4 py-3 text-sm font-medium text-gray-900 text-right">{{ formatPrice(invoiceData.totals.subtotal) }}</td>
                 </tr>
                 <tr>
-                  <td colspan="4" class="px-4 py-3 text-sm font-medium text-gray-900 text-right">Tax:</td>
+                  <td colspan="4" class="px-4 py-3 text-sm font-medium text-gray-900 text-right">{{ taxLabel }}:</td>
                   <td class="px-4 py-3 text-sm font-medium text-gray-900 text-right">{{ formatPrice(invoiceData.totals.tax) }}</td>
                 </tr>
                 <tr>

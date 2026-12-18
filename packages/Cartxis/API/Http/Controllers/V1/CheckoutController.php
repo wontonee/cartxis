@@ -17,6 +17,7 @@ use Cartxis\Core\Models\PaymentMethod;
 use Cartxis\Core\Models\Currency;
 use Cartxis\Core\Services\PaymentGatewayManager;
 use Cartxis\Cart\Services\CartShippingCalculator;
+use Cartxis\Cart\Services\CartTaxCalculator;
 use Cartxis\Cart\Support\CartTypeHelper;
 use Cartxis\Core\Models\EmailTemplate;
 use Illuminate\Support\Facades\DB;
@@ -580,10 +581,30 @@ class CheckoutController extends Controller
             ]);
             $shippingCost = $shippingOption['cost'] ?? 0.00;
         }
-        $tax = 0.00;
+        $taxAddress = [];
+        if ($shippingAddress) {
+            $taxAddress = [
+                'country' => $shippingAddress->country,
+                'state' => $shippingAddress->state,
+            ];
+        } elseif ($billingAddress) {
+            $taxAddress = [
+                'country' => $billingAddress->country,
+                'state' => $billingAddress->state,
+            ];
+        }
+
+        $taxCalculator = app(CartTaxCalculator::class);
+        $cartItemsForTax = $cart->items->map(fn ($item) => [
+            'product_id' => $item->product_id,
+            'quantity' => (int) $item->quantity,
+            'price' => (float) $item->price,
+        ])->toArray();
+        $taxResult = $taxCalculator->calculate($cartItemsForTax, $taxAddress);
+        $tax = round((float) ($taxResult['total'] ?? 0), 2);
         $total = $subtotal + $shippingCost + $tax;
 
-        $order = DB::transaction(function () use ($request, $cart, $customer, $shippingAddress, $billingAddress, $subtotal, $shippingCost, $tax, $total, $requiresShipping) {
+        $order = DB::transaction(function () use ($request, $cart, $customer, $shippingAddress, $billingAddress, $subtotal, $shippingCost, $tax, $total, $requiresShipping, $taxCalculator, $taxAddress) {
             $order = Order::create([
                 'user_id' => $request->user()->id,
                 'customer_id' => $customer->id,
@@ -603,6 +624,12 @@ class CheckoutController extends Controller
             // Create order items from cart items
             foreach ($cart->items as $cartItem) {
                 $product = $cartItem->product;
+                $lineTax = round($taxCalculator->calculateForItem([
+                    'product_id' => $cartItem->product_id,
+                    'quantity' => (int) $cartItem->quantity,
+                    'price' => (float) $cartItem->price,
+                ], $taxAddress), 2);
+
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $cartItem->product_id,
@@ -614,7 +641,7 @@ class CheckoutController extends Controller
                     'quantity' => $cartItem->quantity,
                     'price' => $cartItem->price,
                     'total' => $cartItem->price * $cartItem->quantity,
-                    'tax_amount' => 0,
+                    'tax_amount' => $lineTax,
                     'discount_amount' => 0,
                 ]);
             }

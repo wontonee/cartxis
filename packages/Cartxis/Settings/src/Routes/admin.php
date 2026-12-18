@@ -4,6 +4,7 @@ use Cartxis\Settings\Http\Controllers\Admin\AiSettingsController;
 use Cartxis\Settings\Http\Controllers\Admin\CountryController;
 use Cartxis\Settings\Http\Controllers\Admin\DeliverySettingsController;
 use Cartxis\Settings\Http\Controllers\Admin\EmailController;
+use Cartxis\Settings\Http\Controllers\Admin\DocumentController;
 use Cartxis\Settings\Http\Controllers\Admin\GeneralSettingsController;
 use Cartxis\Settings\Http\Controllers\Admin\LocalesController;
 use Cartxis\Settings\Http\Controllers\Admin\McpSettingsController;
@@ -124,6 +125,13 @@ Route::middleware(['web', 'auth:admin'])
             Route::post('/templates/{id}/toggle', [EmailController::class, 'toggleTemplate'])->name('templates.toggle');
             Route::get('/templates/{id}/preview', [EmailController::class, 'previewTemplate'])->name('templates.preview');
             Route::post('/templates/{id}/send-test', [EmailController::class, 'sendTestTemplate'])->name('templates.send-test');
+        });
+
+        // Document templates (invoice PDF, etc.)
+        Route::prefix('documents')->name('documents.')->group(function () {
+            Route::get('/', [DocumentController::class, 'index'])->name('index');
+            Route::put('/{id}', [DocumentController::class, 'update'])->name('update');
+            Route::post('/{id}/reset', [DocumentController::class, 'reset'])->name('reset');
         });
 
         // AI Settings
