@@ -1,3 +1,11 @@
+# 1.0.30 — Product CSV import
+
+Admins can import products from CSV at **Catalog → Products → Import CSV**. Existing SKUs are updated, new SKUs are created, and brands/categories are resolved or created. Download the template, preview rows, confirm import, and download an error CSV for skipped rows. Limits: 5 MB and 2,000 data rows.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. After deploy, run `php artisan optimize:clear`.
+
+---
+
 # 1.0.29 — PHP 8.3 Composer lockfile for Packagist
 
 Packagist published **1.0.28** from the first tag (`4119b36`) and cannot republish that version after the tag moved. This release ships the PHP 8.3-compatible lockfile (Symfony 7.4, Composer `platform.php` 8.3.0) so `composer create-project cartxis/cartxis` and CI install on PHP 8.3.
