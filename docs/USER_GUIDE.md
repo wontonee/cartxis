@@ -1,6 +1,6 @@
 # Cartxis E-Commerce Platform — User Guide
 
-**Version:** 1.0.30
+**Version:** 1.0.31
 **Last Updated:** December 2026
 **Platform:** Cartxis E-Commerce Platform
 **Stack:** Laravel 13 · Inertia.js · Vue 3 · TypeScript · Tailwind CSS

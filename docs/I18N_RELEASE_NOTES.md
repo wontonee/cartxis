@@ -1,3 +1,11 @@
+# 1.0.31 — Customer login management
+
+Registered storefront and mobile users now get a Customer profile automatically and appear under **Customers → All Customers**. Staff can create a login, set a password, send a reset email, and enable or disable login. Deactivated accounts cannot sign in. Run migrations after update so existing registered users are backfilled.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. After deploy, run `php artisan migrate --force` and `php artisan optimize:clear`.
+
+---
+
 # 1.0.30 — Product CSV import
 
 Admins can import products from CSV at **Catalog → Products → Import CSV**. Existing SKUs are updated, new SKUs are created, and brands/categories are resolved or created. Download the template, preview rows, confirm import, and download an error CSV for skipped rows. Limits: 5 MB and 2,000 data rows.
