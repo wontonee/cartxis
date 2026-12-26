@@ -168,11 +168,11 @@ Response (`data` wrapper or root object):
 
 ```json
 {
-  "version": "1.0.28",
-  "released_at": "2026-12-26T08:30:00Z",
+  "version": "1.0.29",
+  "released_at": "2026-12-26T08:45:00Z",
   "channel": "stable",
-  "changelog_url": "https://github.com/wontonee/cartxis/releases/tag/1.0.28",
-  "download_url": "https://…/cartxis-1.0.28-shared-hosting.zip",
+  "changelog_url": "https://github.com/wontonee/cartxis/releases/tag/1.0.29",
+  "download_url": "https://…/cartxis-1.0.29-shared-hosting.zip",
   "sha256": "…",
   "min_php": "8.3",
   "min_cartxis": "1.0.17"
