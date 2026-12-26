@@ -1,6 +1,6 @@
 # 1.0.28 — Authenticated API rate limiter and Laravel 13.49
 
-Logged-in mobile and API clients no longer receive HTTP 500 on cart, wishlist, orders, profile, and addresses after `php artisan route:cache`. The named `api` limiter is registered in application and API package boot, matching Laravel 13. Framework is patched from 13.39.0 to 13.49.0.
+Logged-in mobile and API clients no longer receive HTTP 500 on cart, wishlist, orders, profile, and addresses after `php artisan route:cache`. The named `api` limiter is registered in application and API package boot, matching Laravel 13. Framework is patched from 13.39.0 to 13.49.0. Composer resolution stays on PHP 8.3-compatible Symfony 7.4 packages.
 
 Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. After deploy, run `php artisan optimize:clear` (and `php artisan route:cache` if you cache routes).
 
