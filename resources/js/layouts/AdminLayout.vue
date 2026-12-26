@@ -220,7 +220,7 @@ const isActive = (item: any) => {
     }
     
     // For resource routes, check if current URL starts with menu URL AND
-    // has a valid resource pattern (ID or action like /create, /edit)
+    // has a valid resource pattern (ID or action like /create, /edit, /import)
     // This prevents /admin/customers from matching /admin/customers/groups
     if (cleanCurrentPath.startsWith(cleanMenuPath + '/')) {
       const remainder = cleanCurrentPath.substring(cleanMenuPath.length + 1)
@@ -228,7 +228,7 @@ const isActive = (item: any) => {
       // Include nested configure pages such as payment-methods/{type}/configure.
       // Also handles slug-based routes like blog/welcome-to-our-blog/edit.
       // Don't match unrelated sections like "groups", "reports", etc.
-      return /^(\d+|create|edit|show|[^/]+\/configure|[^/]+\/(edit|show))(\/|$)/.test(remainder)
+      return /^(\d+|create|edit|show|import|[^/]+\/configure|[^/]+\/(edit|show))(\/|$)/.test(remainder)
     }
     
     return false
