@@ -51,6 +51,8 @@ interface Customer {
   is_active: boolean;
   is_verified: boolean;
   is_guest: boolean;
+  can_login?: boolean;
+  login_active?: boolean | null;
   newsletter_subscribed: boolean;
   total_orders: number;
   total_spent: number;
@@ -626,9 +628,19 @@ function formatDate(dateString: string): string {
                 >
                   {{ customer.is_active ? 'Active' : 'Inactive' }}
                 </span>
-                 <div class="flex gap-1">
+                 <div class="flex flex-wrap gap-1">
                      <span
-                      v-if="customer.is_guest"
+                      class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium border"
+                      :class="customer.can_login
+                        ? (customer.login_active === false
+                            ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800'
+                            : 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800')
+                        : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'"
+                    >
+                      {{ customer.can_login ? (customer.login_active === false ? 'Login disabled' : 'Can login') : (customer.is_guest ? 'Guest' : 'No login') }}
+                    </span>
+                     <span
+                      v-if="customer.is_guest && customer.can_login"
                       class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600"
                     >
                       Guest

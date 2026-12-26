@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cartxis\Customer\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,11 +57,26 @@ class Customer extends Model
     ];
 
     /**
+     * Get the login account linked to this customer.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
      * Get the customer group this customer belongs to.
      */
     public function customerGroup(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class);
+    }
+
+    public function canLogin(): bool
+    {
+        return $this->user_id !== null
+            && $this->user
+            && $this->user->role === 'customer';
     }
 
     /**

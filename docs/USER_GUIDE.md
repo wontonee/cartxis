@@ -697,6 +697,8 @@ Use this section to audit payment activity, verify gateway responses, and reconc
 
 ### 7.1 All Customers
 
+Registered storefront users appear here. Shoppers who sign up on the website or mobile app get a Customer profile automatically, so staff can manage their account from **Customers → All Customers**. Admin staff accounts are not listed or edited from this screen.
+
 #### Customer Listing
 
 | Column | Description |
@@ -706,7 +708,7 @@ Use this section to audit payment activity, verify gateway responses, and reconc
 | **Group** | Customer group (General, Wholesale, VIP, Retail) |
 | **Orders** | Total orders placed |
 | **Total Spent** | Lifetime spending |
-| **Status** | Active or Inactive |
+| **Status** | Active or Inactive, plus a login badge: `Can login`, `Guest`, or `No login` |
 | **Created** | Registration date |
 | **Actions** | View, Edit, Delete |
 
@@ -730,10 +732,23 @@ Use this section to audit payment activity, verify gateway responses, and reconc
 | Customer Group | ✅ | Assign to: `General`, `Wholesale`, `VIP`, or `Retail` |
 | Company Name | | Business name (for B2B customers) |
 | Tax ID | | Tax identification number |
+| Password | | Optional on create. If set, a storefront login is created for the customer. |
 | Active | | Toggle to enable/disable the account |
 | Verified | | Toggle to mark email as verified |
 | Newsletter | | Toggle to subscribe to newsletter |
 | Notes | | Internal notes about the customer |
+
+#### Login account
+
+Open a customer profile or the edit screen to manage storefront login:
+
+- See whether the person can log in, whether login is enabled, and whether the email is verified.
+- **Set a new password** for a registered customer.
+- **Send password reset email** so the shopper can choose their own password.
+- **Enable or disable login** without deleting the customer.
+- For a guest or customer with no login, **Create login account** with a password.
+
+Staff accounts stay on the admin user tools and cannot be changed from Customers.
 
 ---
 

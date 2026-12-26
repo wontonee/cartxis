@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cartxis\Customer\Providers;
 
+use Cartxis\Customer\Services\CustomerLoginService;
 use Illuminate\Support\ServiceProvider;
 
 class CustomerServiceProvider extends ServiceProvider
@@ -13,7 +14,7 @@ class CustomerServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(CustomerLoginService::class);
     }
 
     /**
@@ -22,9 +23,9 @@ class CustomerServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Load migrations
-        $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
         // Load routes
-        $this->loadRoutesFrom(__DIR__ . '/../Routes/customer.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/customer.php');
     }
 }

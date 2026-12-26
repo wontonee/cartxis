@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Cartxis\Customer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 use Cartxis\Customer\Http\Requests\StoreCustomerRequest;
 use Cartxis\Customer\Http\Requests\UpdateCustomerRequest;
 use Cartxis\Customer\Http\Resources\CustomerCollection;
 use Cartxis\Customer\Http\Resources\CustomerResource;
 use Cartxis\Customer\Models\Customer;
 use Cartxis\Customer\Models\CustomerGroup;
+use Cartxis\Customer\Services\CustomerLoginService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class CustomerController extends Controller
 {
@@ -22,7 +24,7 @@ class CustomerController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = Customer::with('customerGroup')
+        $query = Customer::with(['customerGroup', 'user'])
             ->select('customers.*');
 
         // Search
@@ -118,9 +120,21 @@ class CustomerController extends Controller
     /**
      * Store a newly created customer.
      */
-    public function store(StoreCustomerRequest $request)
+    public function store(StoreCustomerRequest $request, CustomerLoginService $loginService)
     {
-        $customer = Customer::create($request->validated());
+        $validated = $request->validated();
+        $password = $validated['password'] ?? null;
+        unset($validated['password'], $validated['password_confirmation']);
+
+        $customer = DB::transaction(function () use ($validated, $password, $loginService) {
+            $customer = Customer::create($validated);
+
+            if (filled($password)) {
+                $loginService->createLoginAccount($customer, $password);
+            }
+
+            return $customer->fresh();
+        });
 
         return redirect()
             ->route('admin.customers.show', $customer)
@@ -134,6 +148,7 @@ class CustomerController extends Controller
     {
         $customer->load([
             'customerGroup',
+            'user',
             'addresses' => function ($query) {
                 $query->orderBy('is_default_shipping', 'desc')
                     ->orderBy('is_default_billing', 'desc');
@@ -153,7 +168,7 @@ class CustomerController extends Controller
      */
     public function edit(Customer $customer): Response
     {
-        $customer->load('customerGroup');
+        $customer->load(['customerGroup', 'user']);
 
         return Inertia::render('Admin/Customer/Customers/Edit', [
             'customer' => (new CustomerResource($customer))->resolve(),
@@ -164,9 +179,12 @@ class CustomerController extends Controller
     /**
      * Update the specified customer.
      */
-    public function update(UpdateCustomerRequest $request, Customer $customer)
+    public function update(UpdateCustomerRequest $request, Customer $customer, CustomerLoginService $loginService)
     {
-        $customer->update($request->validated());
+        DB::transaction(function () use ($request, $customer, $loginService) {
+            $customer->update($request->validated());
+            $loginService->syncUserFromCustomer($customer->fresh('user'));
+        });
 
         return redirect()
             ->route('admin.customers.show', $customer)
@@ -217,7 +235,7 @@ class CustomerController extends Controller
 
         $customers = $query->get();
 
-        $filename = 'customers_' . now()->format('Y-m-d_His') . '.csv';
+        $filename = 'customers_'.now()->format('Y-m-d_His').'.csv';
         $headers = [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
@@ -279,8 +297,18 @@ class CustomerController extends Controller
             'is_active' => 'required|boolean',
         ]);
 
-        Customer::whereIn('id', $request->input('customer_ids'))
-            ->update(['is_active' => $request->boolean('is_active')]);
+        $isActive = $request->boolean('is_active');
+        $customers = Customer::with('user')->whereIn('id', $request->input('customer_ids'))->get();
+
+        DB::transaction(function () use ($customers, $isActive) {
+            foreach ($customers as $customer) {
+                $customer->update(['is_active' => $isActive]);
+
+                if ($customer->user && $customer->user->role === 'customer') {
+                    $customer->user->update(['is_active' => $isActive]);
+                }
+            }
+        });
 
         return back()->with('success', 'Customers updated successfully.');
     }
