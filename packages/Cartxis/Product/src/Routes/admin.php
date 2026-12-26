@@ -1,6 +1,7 @@
 <?php
 
 use Cartxis\Product\Http\Controllers\Admin\ProductController;
+use Cartxis\Product\Http\Controllers\Admin\ProductImportController;
 use Cartxis\Product\Http\Controllers\Admin\ProductImageController;
 use Cartxis\Product\Http\Controllers\Admin\ProductDownloadController;
 use Cartxis\Product\Http\Controllers\Admin\CategoryController;
@@ -15,6 +16,13 @@ Route::middleware(['web', 'auth:admin'])
     ->prefix('admin/catalog')
     ->name('admin.catalog.')
     ->group(function () {
+        // Product CSV import (must be registered before the products resource)
+        Route::get('products/import', [ProductImportController::class, 'index'])->name('products.import');
+        Route::get('products/import/template', [ProductImportController::class, 'template'])->name('products.import.template');
+        Route::post('products/import/preview', [ProductImportController::class, 'preview'])->name('products.import.preview');
+        Route::post('products/import', [ProductImportController::class, 'import'])->name('products.import.store');
+        Route::get('products/import/errors', [ProductImportController::class, 'downloadErrors'])->name('products.import.errors');
+
         // Product Management
         Route::resource('products', ProductController::class);
         Route::post('products/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy');

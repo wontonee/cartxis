@@ -30,6 +30,7 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 ### 🎛️ Admin Features
 - **Dashboard** — Analytics and key insights at a glance
 - **Product Management** — Products, categories, brands, attributes, and variants (including digital and quote types)
+- **Product CSV Import** — Bulk create/update products from CSV (Catalog → Products → Import CSV), with template download, preview, and error report
 - **Purchase Quantity Rules** — Configure min/max qty, increments, and sold-individually per product
 - **Quote Requests Inbox** — Review and update RFQ submissions from Catalog → Quote Requests
 - **Order Processing** — Complete order lifecycle with status management
@@ -590,6 +591,7 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 
 ### ✅ Completed
 - [x] Product management (variants, attributes, inventory)
+- [x] Product CSV import (bulk create/update by SKU)
 - [x] Purchase quantity rules (min/max, increments, sold individually)
 - [x] Sale pricing, campaigns, and brands APIs for storefront themes
 - [x] Shopping cart with guest checkout

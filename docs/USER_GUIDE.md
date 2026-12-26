@@ -1,6 +1,6 @@
 # Cartxis E-Commerce Platform — User Guide
 
-**Version:** 1.0.29
+**Version:** 1.0.30
 **Last Updated:** December 2026
 **Platform:** Cartxis E-Commerce Platform
 **Stack:** Laravel 13 · Inertia.js · Vue 3 · TypeScript · Tailwind CSS
@@ -350,6 +350,42 @@ Special pricing is ideal for time-limited sales without creating a coupon or pro
 **Section 9 — Categories**
 
 Assign the product to one or more categories by checking the corresponding checkboxes.
+
+#### Importing Products from CSV
+
+Use **Import CSV** on the Products list (next to **Add Product**) when you need to create or update many products at once. Existing SKUs are updated; new SKUs are created.
+
+1. Open **Catalog → Products → Import CSV**.
+2. Download the sample template, fill in your rows, and upload one `.csv` or `.txt` file (max **5 MB**, max **2,000** data rows).
+3. Review the preview table and any row-level validation errors.
+4. Confirm import. Valid rows are imported; invalid rows are skipped and the rest continue.
+5. Check the result summary (created / updated / failed). Download the error CSV if any rows failed.
+
+**Upsert key:** `sku`. Matching includes soft-deleted products and restores them. Blank SKU on create auto-generates a `PRD-…` code. Duplicate SKUs inside the same file: first row wins.
+
+**Required for create:** `name`, `price`.
+
+**Optional columns** (headers are case-insensitive; unknown columns are ignored):
+
+| Column | Notes |
+|---|---|
+| `sku` | Upsert key; auto-generated on create if blank |
+| `slug` | URL slug |
+| `short_description`, `description` | HTML sanitized on import |
+| `cost`, `special_price`, `special_price_from`, `special_price_to` | Pricing fields |
+| `status` | `enabled` / `disabled` (default `enabled` on create) |
+| `visibility` | `catalog`, `search`, `both`, `none` (default `both`) |
+| `featured`, `new`, `manage_stock` | Boolean (`1`/`0`, `true`/`false`, `yes`/`no`) |
+| `quantity`, `stock_status` | Defaults `0` and `in_stock` on create |
+| `type` | `simple`, `virtual`, `downloadable`, `quote` (not `configurable` in v1) |
+| `weight` | Shipping weight |
+| `brand` | Match by slug then name; create brand if missing |
+| `categories` | Comma-separated names or slugs; match then create missing |
+| `tax_class` | Must match an existing tax class **name**; unknown fails that row |
+| `meta_title`, `meta_description`, `meta_keywords` | SEO fields |
+| `image_urls` | Comma-separated HTTP(S) URLs; best-effort download (skipped on update if the product already has images) |
+
+On update, only non-blank cells overwrite existing values — omitted or blank optional columns leave current product data unchanged.
 
 ---
 
