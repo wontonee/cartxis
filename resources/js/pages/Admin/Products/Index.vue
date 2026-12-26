@@ -29,7 +29,8 @@ import {
   ArrowUp,
   ArrowDown,
   PlusCircle,
-  MinusCircle
+  MinusCircle,
+  Upload,
 } from 'lucide-vue-next';
 
 interface Product {
@@ -251,13 +252,22 @@ function formatDate(date: string): string {
           <h1 class="text-xl font-semibold text-gray-900 dark:text-white tracking-tight">Products</h1>
           <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Manage your entire product catalog from one place.</p>
         </div>
-        <Link
-          :href="productRoutes.create().url"
-          class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150"
-        >
-          <Plus class="w-4 h-4 mr-2" />
-          Add Product
-        </Link>
+        <div class="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/catalog/products/import"
+            class="inline-flex items-center px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg font-semibold text-xs text-gray-700 dark:text-gray-200 uppercase tracking-widest bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150"
+          >
+            <Upload class="w-4 h-4 mr-2" />
+            Import CSV
+          </Link>
+          <Link
+            :href="productRoutes.create().url"
+            class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150"
+          >
+            <Plus class="w-4 h-4 mr-2" />
+            Add Product
+          </Link>
+        </div>
       </div>
 
       <!-- Filters Card -->
