@@ -6,6 +6,7 @@ namespace Cartxis\Customer\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StoreCustomerRequest extends FormRequest
 {
@@ -25,7 +26,13 @@ class StoreCustomerRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150', 'unique:customers,email'],
+            'email' => array_values(array_filter([
+                'required',
+                'email',
+                'max:150',
+                'unique:customers,email',
+                filled($this->input('password')) ? Rule::unique('users', 'email') : null,
+            ])),
             'phone' => ['nullable', 'string', 'max:20'],
             'date_of_birth' => ['nullable', 'date'],
             'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],
@@ -36,6 +43,7 @@ class StoreCustomerRequest extends FormRequest
             'is_verified' => ['boolean'],
             'newsletter_subscribed' => ['boolean'],
             'notes' => ['nullable', 'string'],
+            'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
         ];
     }
 

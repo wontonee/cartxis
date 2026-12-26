@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import CustomerLoginPanel from '@/components/Admin/CustomerLoginPanel.vue';
 import * as customerRoutes from '@/routes/admin/customers';
 
 interface CustomerGroup {
@@ -22,6 +23,11 @@ interface Customer {
     tax_id: string | null;
     is_active: boolean;
     is_verified: boolean;
+    is_guest: boolean;
+    user_id?: number | null;
+    can_login?: boolean;
+    login_active?: boolean | null;
+    email_verified?: boolean;
     newsletter_subscribed: boolean;
     notes: string | null;
 }
@@ -279,6 +285,10 @@ const submit = () => {
                         </button>
                     </div>
                 </form>
+            </div>
+
+            <div class="mt-6">
+                <CustomerLoginPanel :customer="customer" />
             </div>
         </div>
     </AdminLayout>

@@ -27,7 +27,13 @@ class UpdateCustomerRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('customers', 'email')->ignore($customerId)],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('customers', 'email')->ignore($customerId),
+                Rule::unique('users', 'email')->ignore($this->route('customer')->user_id),
+            ],
             'phone' => ['nullable', 'string', 'max:20'],
             'date_of_birth' => ['nullable', 'date'],
             'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],

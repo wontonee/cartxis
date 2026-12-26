@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import ConfirmDeleteModal from '@/components/Admin/ConfirmDeleteModal.vue';
+import CustomerLoginPanel from '@/components/Admin/CustomerLoginPanel.vue';
 import { useCurrency } from '@/composables/useCurrency';
 
 interface CustomerGroup {
@@ -53,6 +54,10 @@ interface Customer {
     is_active: boolean;
     is_verified: boolean;
     is_guest: boolean;
+    user_id?: number | null;
+    can_login?: boolean;
+    login_active?: boolean | null;
+    email_verified?: boolean;
     newsletter_subscribed: boolean;
     total_orders: number;
     total_spent: number;
@@ -132,6 +137,14 @@ const formatDateTime = (dateString: string) => {
                                 Guest
                             </span>
                             <span
+                                class="px-2.5 py-0.5 rounded-full text-xs font-medium"
+                                :class="customer.can_login
+                                    ? (customer.login_active === false ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800')
+                                    : 'bg-gray-100 text-gray-700'"
+                            >
+                                {{ customer.can_login ? (customer.login_active === false ? 'Login disabled' : 'Can login') : (customer.is_guest ? 'Guest login' : 'No login') }}
+                            </span>
+                            <span
                                 v-if="customer.is_verified"
                                 class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
                             >
@@ -196,6 +209,10 @@ const formatDateTime = (dateString: string) => {
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="mb-6">
+                <CustomerLoginPanel :customer="customer" />
             </div>
 
             <!-- Tabs -->
