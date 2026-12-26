@@ -35,7 +35,7 @@ A modern, extensible eCommerce platform built with **Laravel 13**, **Inertia.js*
 - **Quote Requests Inbox** — Review and update RFQ submissions from Catalog → Quote Requests
 - **Order Processing** — Complete order lifecycle with status management
 - **Invoice & Document Templates** — Design invoice PDF HTML with placeholders and store branding (Settings → Documents); reset to system default anytime
-- **Customer Management** — Profiles, addresses, and notes
+- **Customer Management** — Profiles, addresses, notes, and storefront login (create account, set password, reset email, enable/disable login)
 - **Settings** — Store configuration, locales & currencies, payment methods, shipping rates, and tax rules
 - **Admin language** — Same locale packs as the storefront for sidebar, chrome, and Locales settings
 - **MCP Server** — Connect Cursor, Claude Code, VS Code, and other AI clients to manage catalog, orders, customers, and safe settings ([docs/MCP.md](docs/MCP.md))
@@ -597,7 +597,7 @@ For billing, licensing, or partnership enquiries, contact us at **dev@wontonee.c
 - [x] Shopping cart with guest checkout
 - [x] Order management — invoices, shipments, credit memos, transactions
 - [x] Invoice PDF document templates (editable HTML + store branding)
-- [x] Customer accounts and profiles
+- [x] Customer accounts, profiles, and admin login management
 - [x] Wishlist
 - [x] Reviews
 - [x] Newsletter
