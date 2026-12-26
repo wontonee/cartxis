@@ -1,3 +1,11 @@
+# 1.0.29 — PHP 8.3 Composer lockfile for Packagist
+
+Packagist published **1.0.28** from the first tag (`4119b36`) and cannot republish that version after the tag moved. This release ships the PHP 8.3-compatible lockfile (Symfony 7.4, Composer `platform.php` 8.3.0) so `composer create-project cartxis/cartxis` and CI install on PHP 8.3.
+
+Upgrade: **Admin → System → Updates**, or `php artisan cartxis:update --apply`. Customised stores: `php artisan cartxis:upgrade`. After deploy, run `php artisan optimize:clear`.
+
+---
+
 # 1.0.28 — Authenticated API rate limiter and Laravel 13.49
 
 Logged-in mobile and API clients no longer receive HTTP 500 on cart, wishlist, orders, profile, and addresses after `php artisan route:cache`. The named `api` limiter is registered in application and API package boot, matching Laravel 13. Framework is patched from 13.39.0 to 13.49.0. Composer resolution stays on PHP 8.3-compatible Symfony 7.4 packages.
